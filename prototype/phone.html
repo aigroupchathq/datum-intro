@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- PROTOTYPE (1 Dec 2026): the approved phone and desktop home road. Run with npx vite and open /prototype/phone.html.
+     Not built or published: vite builds index.html only, and this folder is outside public/. See prototype/README.md. -->
+<title>Datum Atelier: phone prototype</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/src/proto/phone.css">
+</head>
+<body>
+<div class="world" aria-hidden="true"><canvas id="world"></canvas><div class="vignette"></div></div>
+<div class="shade" aria-hidden="true"></div><div class="side l" aria-hidden="true"></div><div class="side r" aria-hidden="true"></div>
+<svg class="thread" aria-hidden="true"><path pathLength="1"/></svg>
+
+<header class="hdr">
+  <a class="brand" href="#">DATUM <small>ATELIER</small></a>
+  <nav class="nav" aria-label="Primary"><a href="#">The record</a><a href="#">What stays yours</a><a href="#">Workshops</a><a href="#">Who’s behind it</a></nav>
+  <span class="hstatus">In development</span>
+  <button class="menu" type="button">Menu</button>
+</header>
+<!-- The route: eight steps. Display only on phones (each step is narrower than 44px); labelled links on desktop. -->
+<nav class="prog" aria-label="The route"><a href="#" data-i="0"><i></i><span>Start</span></a><a href="#" data-i="1"><i></i><span>Add</span></a><a href="#" data-i="2"><i></i><span>Choose</span></a><a href="#" data-i="3"><i></i><span>Where it stands</span></a><a href="#" data-i="4"><i></i><span>Yours</span></a><a href="#" data-i="5"><i></i><span>A pause</span></a><a href="#" data-i="6"><i></i><span>Who’s behind it</span></a><a href="#" data-i="7"><i></i><span>Hand it on</span></a></nav>
+<p class="caption" aria-hidden="true">Illustration · not a real car</p>
+
+<main id="main">
+<section class="ps" data-id="garage" data-t="0" data-side="left">
+  <p class="plate"><span class="rule"></span>A car record · in development</p>
+  <h1 class="h hero"><span>Keep your car’s history.</span><span>Choose what passes on.</span></h1>
+  <p class="line">Services, mileage and drives, in one record on your phone.</p>
+  <a class="btn" href="#">Explore a sample record</a>
+  <p class="cue">Scroll to drive ↓</p>
+</section>
+
+<section class="ps" data-id="record" data-t="0.17" data-side="right">
+  <figure class="appx"><img src="/prototype/assets/app-timeline-rows.png" alt="The car’s timeline in the app: a major service at 64,210 miles, an annual service at 62,905 miles." width="390" height="145"><figcaption>The app in development · fictional car</figcaption></figure>
+  <p class="plate"><span class="n">01</span>Add</p>
+  <h2 class="h"><span>Log it once.</span><span>Find it by the mile.</span></h2>
+</section>
+
+<section class="ps" data-id="junction" data-t="0.34" data-side="left">
+  <p class="plate"><span class="n">02</span>Choose</p>
+  <h2 class="h">You choose what goes.</h2>
+  <div class="ways">
+    <div><h3><i></i>With the car</h3><ul><li>Mileage readings</li><li>Services you tick</li><li>Descriptions, if you choose</li></ul></div>
+    <div><h3><i class="o"></i>With you</h3><ul><li>Private notes</li><li>Receipts and photos</li><li>What you paid</li></ul></div>
+  </div>
+  <details><summary>Details</summary><p>Drives and MOTs can be unticked too. Only the buyer you name can accept, with a passcode. It doesn’t change the V5C.</p></details>
+</section>
+
+<section class="ps" data-id="roadworks" data-t="0.5" data-side="right">
+  <p class="plate"><span class="n">03</span>Where it stands</p>
+  <h2 class="h">Where Datum stands.</h2>
+  <dl class="status">
+    <div><dt>Live</dt><dd>This website and the sample record</dd></div>
+    <div><dt>In development</dt><dd>The app, and choosing what goes</dd></div>
+    <div><dt>Planned</dt><dd>Workshops adding entries</dd></div>
+  </dl>
+</section>
+
+<section class="ps" data-id="layby" data-t="0.635" data-side="left">
+  <p class="plate"><span class="n">04</span>Yours</p>
+  <h2 class="h">What stays yours.</h2>
+  <p class="line">Notes, receipts, photos and what you paid never pass on.</p>
+  <div class="figure"><b>800<small>m</small></b><span>left off each end of a route you share</span></div>
+  <details><summary>Details</summary><p>That reduces what a route shows about where you live; it can’t hide everything. Download your data at any time, as one file.</p></details>
+</section>
+
+<section class="ps" data-id="rev" data-t="0.765" data-side="right">
+  <p class="plate"><span class="n">05</span>A pause</p>
+  <h2 class="h">Hold REV.</h2>
+  <p class="line">Nothing to learn here, just the needle.</p>
+  <button class="btn rev" type="button">Hold REV</button>
+</section>
+
+<section class="ps" data-id="atelier" data-t="0.885" data-side="left">
+  <p class="plate"><span class="n">06</span>Who’s behind it</p>
+  <h2 class="h">Who’s behind Datum.</h2>
+  <p class="line">Run by Vaishnav Deshmukh, and free while in development.</p>
+  <ul class="nots"><li>No adverts</li><li>No paid placement</li><li>No insurance commission</li><li>Your data isn’t sold</li></ul>
+</section>
+
+<section class="ps" data-id="gate" data-t="1" data-side="left">
+  <p class="plate"><span class="n">07</span>Hand it on</p>
+  <h2 class="h"><span>The car goes on.</span><span>Its record goes with it.</span></h2>
+  <p class="line">Marked “From the previous keeper”, entry by entry.</p>
+  <div class="acts"><a class="btn" href="#">Explore the sample record</a><a class="link" href="#">Request an invitation</a></div>
+  <p class="note">The form isn’t open yet.</p>
+</section>
+</main>
+<div class="track" aria-hidden="true"></div>
+<script type="module" src="/src/proto/phone.js"></script>
+</body>
+</html>

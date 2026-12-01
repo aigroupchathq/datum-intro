@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import Lenis from 'lenis';
 import { gsap } from 'gsap';
 import { frameAt, LENGTH } from './scene/path.js';
-import { shared, lifeLine, BG, CAM_TILT } from './scene/ink.js';
+import { shared, lifeLine, BG, CAM_TILT, setInkResolution } from './scene/ink.js';
 import { buildRoad, buildLand, buildTrees } from './scene/land.js';
 import { buildProps } from './scene/props.js';
 import { buildCar } from './scene/car.js';
@@ -160,6 +160,7 @@ export async function start({ startAt = null } = {}) {
     if (w && hgt && (w !== lastW || hgt !== lastH)) {
       lastW = w; lastH = hgt;
       renderer.setSize(w, hgt, false);
+      setInkResolution(w, hgt, pr);
       cam.aspect = w / hgt;
       cam.updateProjectionMatrix();
     }
@@ -256,7 +257,7 @@ export async function start({ startAt = null } = {}) {
   //   full quality comes back and the cap becomes the pace to judge against.
   // - Four quick windows in a row (and not just after a step down): one step up, to the screen's density.
   const gov = { d: [], pace: 1000 / 60, slow: 0, half: 0, quick: 0, upAfter: 0, probe: null, since: 0 };
-  const setPR = (v) => { if (v === pr) return; pr = v; renderer.setPixelRatio(pr); renderer.setSize(lastW, lastH, false); needRender = true; };
+  const setPR = (v) => { if (v === pr) return; pr = v; renderer.setPixelRatio(pr); renderer.setSize(lastW, lastH, false); setInkResolution(lastW, lastH, pr); needRender = true; };
   function govern(delta, now) {
     if (!gov.since) gov.since = now + 4000;                    // let the start settle first
     if (pinPR > 0 || now < gov.since || delta > 600) return;    // pinned; settling; real pauses (tab switch)

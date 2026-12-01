@@ -19,6 +19,31 @@ function extrudeProfile(points, depth, bevel = 0.06) {
   return g;
 }
 
+
+/* An extruded side profile, shaped in plan (proposed, coupé v2): taper towards the nose and tail,
+   flanks tucked in towards the top ("tumblehome"), and a slight crown across the top surfaces. */
+function shapedExtrude(points, depth, { steps = 4, bevel = 0.05, taperNose = 0, taperTail = 0, tuck = 0, crown = 0 } = {}) {
+  const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
+  const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 2, steps, curveSegments: 6 });
+  g.translate(0, 0, -depth / 2);
+  g.rotateY(-Math.PI / 2); // profile x (forward) -> world +Z
+  const p = g.attributes.position, half = depth / 2 + bevel;
+  const ys = []; for (let i = 0; i < p.count; i++) ys.push(p.getY(i));
+  const y0 = Math.min(...ys), y1 = Math.max(...ys);
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i); const z = p.getZ(i);
+    const h = (y - y0) / Math.max(1e-3, y1 - y0);
+    let k = 1 - taperNose * THREE.MathUtils.smoothstep(z, 1.4, 2.3) - taperTail * THREE.MathUtils.smoothstep(-z, 1.6, 2.3);
+    k *= 1 - tuck * THREE.MathUtils.smoothstep(h, 0.55, 1.0);
+    x *= k;
+    const across = Math.min(1, Math.abs(x) / half);
+    if (h > 0.6) y += crown * (1 - across * across);
+    p.setXYZ(i, x, y, z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 export function buildCar({ model = null, modelYaw = 0 } = {}) {
   const car = new THREE.Group();
   const body = new THREE.Group();
@@ -26,49 +51,105 @@ export function buildCar({ model = null, modelYaw = 0 } = {}) {
   const coded = new THREE.Group();   // the coded coupé's bodywork, replaced if a model loads
   body.add(coded);
 
-  // Body: long bonnet, short deck, wedge nose.
-  const bodyGeo = extrudeProfile([
-    [-2.15, 0.34], [2.12, 0.34], [2.22, 0.56], [2.14, 0.72], [0.62, 0.86],
-    [-1.55, 0.9], [-2.12, 0.86], [-2.22, 0.6],
-  ], 1.7);
-  coded.add(solid(bodyGeo, null, { material: fill(CRIMSON.clone().multiplyScalar(0.82)), angle: 20 }));
+  // ---- The coded coupé, version 2 (proposed): more of a car at close range, same ink style ----
+  // Body: a wedge side profile with real wheel arches cut into it, then shaped in plan: the nose and
+  // tail taper, the flanks tuck in towards the top, and the bonnet and deck have a slight crown.
+  const paint = fill(CRIMSON.clone().multiplyScalar(0.82));
+  const arch = (cx, r, n = 9) => Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI - (i / n) * Math.PI; return [cx + Math.cos(a) * r, 0.3 + Math.sin(a) * r]; });
+  const side = [
+    [-2.2, 0.3], ...arch(-1.32, 0.45), ...arch(1.36, 0.45), [2.2, 0.3], [2.27, 0.42], [2.26, 0.54], [2.18, 0.64],
+    [1.6, 0.73], [0.66, 0.84], [-1.58, 0.92], [-2.14, 0.9], [-2.26, 0.78], [-2.27, 0.52],
+  ];
+  const bodyGeo = shapedExtrude(side, 1.72, { steps: 6, bevel: 0.05, taperNose: 0.1, taperTail: 0.05, tuck: 0.07, crown: 0.035 });
+  const bodyMesh = solid(bodyGeo, null, { material: paint, angle: 38, fine: true });
+  coded.add(bodyMesh);
 
-  // Glasshouse
-  const cabinGeo = extrudeProfile([
-    [0.62, 0.86], [-0.05, 1.32], [-1.0, 1.36], [-1.62, 0.9],
-  ], 1.42, 0.04);
-  coded.add(solid(cabinGeo, null, { material: fill('#0b0c10'), angle: 20 }));
-
-  // Pillar stripe and a thin crimson waist line, inked
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.74, 0.03, 3.9), new THREE.MeshBasicMaterial({ color: '#E9E3D3' }));
-  stripe.position.set(0, 0.62, 0.02);
+  // Glasshouse: dark glass, narrower than the body, under a body-coloured roof
+  const glass = fill('#0b0c10');
+  const cabinGeo = shapedExtrude([[0.66, 0.84], [-0.06, 1.3], [-1.0, 1.34], [-1.66, 0.92]], 1.4, { steps: 4, bevel: 0.03, tuck: 0.12, crown: 0.02 });
+  coded.add(solid(cabinGeo, null, { material: glass, angle: 38, fine: true }));
+  const roofGeo = shapedExtrude([[-0.02, 1.3], [-1.0, 1.34], [-1.12, 1.322], [-0.08, 1.282]], 1.18, { steps: 4, bevel: 0.015, crown: 0.02 });
+  roofGeo.translate(0, 0.022, 0);
+  coded.add(solid(roofGeo, null, { material: paint, angle: 38, fine: true }));
+  // a sunroof panel, inked
+  const sun = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.52), new THREE.MeshBasicMaterial({ color: '#2a0a10' }));
+  sun.rotation.x = -Math.PI / 2; sun.position.set(0, 1.372, -0.52); coded.add(sun);
+  const sunInk = inkLines(new THREE.PlaneGeometry(0.72, 0.52), { angle: 1, fine: true });
+  sunInk.rotation.copy(sun.rotation); sunInk.position.copy(sun.position).setY(1.376); coded.add(sunInk);
+  // rear-window louvres, the period detail you see from behind
+  for (let i = 0; i < 6; i++) {
+    const t = (i + 0.5) / 6, z = THREE.MathUtils.lerp(-1.08, -1.6, t), y = THREE.MathUtils.lerp(1.31, 0.95, t);
+    const slat = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.025, 0.05), new THREE.MeshLambertMaterial({ color: '#16161a' }));
+    slat.position.set(0, y + 0.02, z); slat.rotation.x = 0.55; coded.add(slat);
+  }
+  // door shut lines and sills
+  const line = new THREE.MeshBasicMaterial({ color: '#2a0508' });
+  for (const sx of [-1, 1]) {
+    for (const [z, h] of [[0.62, 0.46], [-0.86, 0.5]]) {
+      const shut = new THREE.Mesh(new THREE.BoxGeometry(0.012, h, 0.02), line);
+      shut.position.set(sx * 0.875, 0.34 + h / 2 + 0.04, z); coded.add(shut);
+    }
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.07, 2.1), new THREE.MeshLambertMaterial({ color: '#141417' }));
+    sill.position.set(sx * 0.86, 0.36, 0.02); coded.add(sill);
+    // door mirrors on short stalks
+    const mirror = solid(new THREE.BoxGeometry(0.16, 0.1, 0.12), null, { material: paint, angle: 38, fine: true });
+    mirror.position.set(sx * 0.98, 0.95, 0.5); coded.add(mirror);
+  }
+  // Waist stripe, inked
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.022, 3.7), new THREE.MeshBasicMaterial({ color: '#E9E3D3' }));
+  stripe.position.set(0, 0.6, 0.0);
   coded.add(stripe);
 
-  // Pop-up headlights (closed) and lamps
+  // Front: pop-up headlamps that rise when the lights come on, a bumper intake, small lamps
   const lampMat = new THREE.MeshBasicMaterial({ color: '#fff4dc' });
-  const tailMat = new THREE.MeshBasicMaterial({ color: '#ff2a3d' });
-  for (const s of [-1, 1]) {
-    const hl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.06), lampMat);
-    hl.position.set(s * 0.58, 0.55, 2.27);
-    coded.add(hl);
-    const tl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.06), tailMat);
-    tl.position.set(s * 0.56, 0.68, -2.27);
-    coded.add(tl);
+  const tailMat = new THREE.MeshBasicMaterial({ color: '#c8142c' });
+  const popups = [];
+  for (const sx of [-1, 1]) {
+    const hinge = new THREE.Group();
+    hinge.position.set(sx * 0.56, 0.705, 1.62);             // hinged at the back of the pod
+    const pod = solid(new THREE.BoxGeometry(0.46, 0.16, 0.36), null, { material: paint, angle: 38, fine: true });
+    pod.position.set(0, 0.0, 0.18); hinge.add(pod);
+    // the lens faces down while closed (hidden) and forward once the pod has risen, as real pop-ups do
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.3), lampMat);
+    face.rotation.x = Math.PI / 2; face.position.set(0, -0.082, 0.18); hinge.add(face);
+    coded.add(hinge); popups.push(hinge);
+    const ind = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.05, 0.03), lampMat);
+    ind.position.set(sx * 0.6, 0.47, 2.275); coded.add(ind);
   }
-  // Rear wing
-  const wing = solid(new THREE.BoxGeometry(1.6, 0.05, 0.34), null, { material: fill('#1a1a1e') });
-  wing.position.set(0, 1.04, -1.95);
-  coded.add(wing);
+  const intake = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.07, 0.03), new THREE.MeshBasicMaterial({ color: '#050506' }));
+  intake.position.set(0, 0.4, 2.27); coded.add(intake);
+  // Rear: a full-width lamp bar, a plain plate, twin pipes and the wing
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.12, 0.04), tailMat);
+  tail.position.set(0, 0.69, -2.275); coded.add(tail);
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.11, 0.02), new THREE.MeshBasicMaterial({ color: '#d9d3c2' }));
+  plate.position.set(0, 0.5, -2.285); coded.add(plate);
+  for (const sx of [-1, 1]) {
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.16, 10), new THREE.MeshLambertMaterial({ color: '#3a3a40' }));
+    pipe.rotation.x = Math.PI / 2; pipe.position.set(sx * 0.42, 0.34, -2.28); coded.add(pipe);
+  }
+  const wing = solid(new THREE.BoxGeometry(1.62, 0.045, 0.32), null, { material: paint, angle: 38, fine: true });
+  wing.position.set(0, 1.0, -2.0); coded.add(wing);
+  for (const sx of [-1, 1]) { const st = solid(new THREE.BoxGeometry(0.05, 0.12, 0.14), null, { material: paint, angle: 38, fine: true }); st.position.set(sx * 0.62, 0.94, -2.0); coded.add(st); }
 
-  // Wheels: 8-sided, low-poly, with an inked rim
-  const wheelGeo = new THREE.CylinderGeometry(0.36, 0.36, 0.28, 8);
-  wheelGeo.rotateZ(Math.PI / 2);
+  // Wheels: a tyre, a five-spoke rim set in from the sidewall, and an inked rim edge
   let wheels = [];
+  const tyreGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.25, 18); tyreGeo.rotateZ(Math.PI / 2);
+  const rimGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.03, 18); rimGeo.rotateZ(Math.PI / 2);
+  const spokeGeo = new THREE.BoxGeometry(0.02, 0.2, 0.045);
+  const tyreMat = fill('#0a0a0b'), rimMat = new THREE.MeshLambertMaterial({ color: '#4a4b52' });
   for (const [x, z] of [[-0.86, 1.36], [0.86, 1.36], [-0.86, -1.32], [0.86, -1.32]]) {
-    const w = solid(wheelGeo, null, { material: fill('#0a0a0b'), angle: 1 });
-    w.position.set(x, 0.36, z);
+    const w = new THREE.Group();
+    w.add(solid(tyreGeo, null, { material: tyreMat, angle: 38, fine: true }));
+    const out = Math.sign(x);
+    const rim = solid(rimGeo, null, { material: rimMat, angle: 38, fine: true }); rim.position.x = out * 0.115; w.add(rim);
+    for (let k = 0; k < 5; k++) {
+      const sp = new THREE.Mesh(spokeGeo, new THREE.MeshBasicMaterial({ color: '#1c1c20' }));
+      sp.geometry = spokeGeo; sp.position.set(out * 0.132, 0, 0);
+      const pivot = new THREE.Group(); pivot.rotation.x = (k / 5) * Math.PI * 2; sp.position.y = 0.1; pivot.add(sp); pivot.position.x = 0; w.add(pivot);
+    }
+    w.position.set(x, 0.34, z);
     car.add(w);
-    wheels.push({ node: w, r: 0.36 });
+    wheels.push({ node: w, r: 0.34 });
   }
 
   // Headlight beams: real lights for props and the car's own surroundings
@@ -83,11 +164,13 @@ export function buildCar({ model = null, modelYaw = 0 } = {}) {
   }
   // A soft glow cone on the ground in front, drawn as a flat additive plane
   const glowTex = (() => {
-    const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+    // proposed: drawn at 256 x 512 with a soft edge and a long, even falloff (was 64 x 128, banded)
+    const c = document.createElement('canvas'); c.width = 256; c.height = 512;
     const g = c.getContext('2d');
-    const grd = g.createLinearGradient(0, 0, 0, 128);
-    grd.addColorStop(0, 'rgba(255,236,200,.55)'); grd.addColorStop(1, 'rgba(255,236,200,0)');
-    g.fillStyle = grd; g.beginPath(); g.moveTo(26, 0); g.lineTo(38, 0); g.lineTo(64, 128); g.lineTo(0, 128); g.fill();
+    g.filter = 'blur(10px)';
+    const grd = g.createLinearGradient(0, 0, 0, 512);
+    grd.addColorStop(0, 'rgba(255,236,200,.5)'); grd.addColorStop(0.35, 'rgba(255,236,200,.28)'); grd.addColorStop(0.75, 'rgba(255,236,200,.08)'); grd.addColorStop(1, 'rgba(255,236,200,0)');
+    g.fillStyle = grd; g.beginPath(); g.moveTo(108, 6); g.lineTo(148, 6); g.lineTo(246, 506); g.lineTo(10, 506); g.fill();
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })();
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(7, 16),
@@ -110,8 +193,15 @@ export function buildCar({ model = null, modelYaw = 0 } = {}) {
   }
 
   // A contact shadow, so the car sits on the road
-  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 4.9),
-    new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.55, depthWrite: false }));
+  // proposed: a soft-edged contact shadow (was a hard dark rectangle)
+  const aoTex = (() => {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+    const g = c.getContext('2d'); g.filter = 'blur(14px)'; g.fillStyle = '#000';
+    g.beginPath(); g.roundRect(22, 22, 84, 212, 30); g.fill();
+    const t = new THREE.CanvasTexture(c); return t;
+  })();
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 5.3),
+    new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, opacity: 0.7, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.03;
   shadow.renderOrder = 1;
@@ -153,6 +243,8 @@ export function buildCar({ model = null, modelYaw = 0 } = {}) {
       for (const b of beams) b.intensity = beam * 60;
       glow.material.opacity = beam * 0.9;
       lampMat.color.setScalar(0.6 + beam * 0.4);
+      const up = THREE.MathUtils.smoothstep(beam, 0.52, 0.7);
+      for (const h of popups) h.rotation.x = -up * 1.35;   // the pop-ups rise as the lights come on
 
       puffClock += dt * (rpm > 0.15 ? 10 + rpm * 20 : 0);
       while (puffClock > 1) {

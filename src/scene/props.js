@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { frameAt, addFlatStrip, ROAD_HALF } from './path.js';
-import { solid, fill, inkLines, label, roadMaterial, INK, CRIMSON } from './ink.js';
+import { solid, fill, inkLines, label, roadMaterial, INK, CRIMSON, wordmarkSign, diamond, inkMaterial, fatLine, fatSegments, VIEW, readFrom } from './ink.js';
 
 /* The stops along the road. Each is built in the road's local frame at its point,
    on the side of the road away from the card, so the card never hides it. */
@@ -64,15 +64,15 @@ export function buildProps(scene, stops) {
     const roof = new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(-3.5, 3.2, 3), new THREE.Vector3(0, 4.6, 3), new THREE.Vector3(3.5, 3.2, 3),
     ]);
+    const roofInk = inkMaterial({ opacity: .75, width: .95 });
     for (const z of [3, -5]) {
-      const l = new THREE.Line(roof, new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: .7 }));
+      const l = fatLine([new THREE.Vector3(-3.5, 3.2, 3), new THREE.Vector3(0, 4.6, 3), new THREE.Vector3(3.5, 3.2, 3)], roofInk);
       l.position.z = z - 3; g.add(l);
     }
-    const ridge = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 4.6, 0), new THREE.Vector3(0, 4.6, -8)]);
-    g.add(new THREE.Line(ridge, new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: .5 })));
-    const sign = label('DATUM ATELIER', { font: '700 80px Archivo, sans-serif', width: 5.2 });
+    g.add(fatLine([new THREE.Vector3(0, 4.6, 0), new THREE.Vector3(0, 4.6, -8)], inkMaterial({ opacity: .5, width: .9 })));
+    const sign = wordmarkSign({ width: 5.0 });   // proposed: the approved wordmark, not a third style
     sign.position.set(0, 4.2, 0.4); g.add(sign);
-    const floor = label('No. 1 · 1991 COUPÉ', { font: '500 56px "IBM Plex Mono", monospace', width: 3.8, painted: true, color: 'rgba(233,227,211,.55)' });
+    const floor = label('No. 1 · 1991 COUPÉ', { font: '500 56px "IBM Plex Mono", monospace', width: 3.8, painted: true, flip: false, color: 'rgba(233,227,211,.55)' });
     floor.position.set(0, 0.03, -3.6); g.add(floor);
     root.add(g);
     anchor('garage', at);
@@ -105,62 +105,57 @@ export function buildProps(scene, stops) {
     }
     const bar = solid(new THREE.BoxGeometry(3.55, 0.25, 0.3), '#18181c'); bar.position.set(0, 3.45, 0); lift.add(bar);
     root.add(lift);
-    const stamp = label('ENTRY 14\nSIGNED AT THE RAMP', { font: '600 52px "IBM Plex Mono", monospace', width: 3.4, color: '#F0566A', border: 'rgba(240,86,106,.8)' });
-    stamp.position.copy(a.p).add(new THREE.Vector3(0, 5.1, 0)); root.add(stamp);
+    // proposed: workshop accounts are switched off, so nothing is signed at a ramp today
+    const stamp = label('ENTRY 14\nADDED BY THE KEEPER', { font: '600 52px "IBM Plex Mono", monospace', width: 3.6, color: '#E9E3D3', border: 'rgba(233,227,211,.7)' });
+    stamp.position.copy(a.p).add(new THREE.Vector3(0, 5.1, 0)).addScaledVector(a.right, -1.8); root.add(stamp);
     const paint = label('64,210', { font: '700 120px "IBM Plex Mono", monospace', width: 3.6, painted: true, color: 'rgba(233,227,211,.75)' });
-    paint.position.copy(a.p).setY(a.y + 0.04).addScaledVector(a.flat, 3.2); root.add(paint);
+    // proposed: painted on the near side of the lift, so it reads from behind the car
+    paint.position.copy(a.p).setY(a.y + 0.04).addScaledVector(a.flat, -3.0).addScaledVector(a.right, -1.2); paint.rotation.z = readFrom(a.yaw); root.add(paint);
   }
 
-  /* 2 · The junction: four ways, four reasons to keep the record */
+  /* 2 · The junction: two ways. Straight on stays with the car; the turning stays with you. (proposed) */
   {
     const s = S.junction;
     frameAt(s.t, f);
     const c = f.pos.clone();
-    for (const dir of [-1, 1]) {
-      const len = 34;
-      const end = c.clone().addScaledVector(f.right, dir * len);
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(5.2, len), roadMaterial());
-      m.rotation.x = -Math.PI / 2; m.rotation.z = Math.atan2(f.right.x, f.right.z);
-      m.position.copy(c).lerp(end, 0.5).setY(c.y + 0.012);
-      root.add(m);
-      addFlatStrip(c.clone(), end, 2.8, c.y);
-      // dashed edges fading into the hills
-      for (const e of [-2.6, 2.6]) {
-        const pts = [];
-        for (let i = 0; i < 18; i++) pts.push(c.clone().addScaledVector(f.right, dir * (ROAD_HALF + 1 + i * 1.8)).addScaledVector(f.flat, e).setY(c.y + 0.05));
-        const g = new THREE.BufferGeometry().setFromPoints(pts);
-        const ln = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: .45 }));
-        root.add(ln);
-      }
+    const dir = -(Math.sign(f.right.x) || 1);           // the turning goes to the right of the screen
+    const len = 34;
+    const end = c.clone().addScaledVector(f.right, dir * len);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(5.2, len), roadMaterial());
+    m.rotation.x = -Math.PI / 2; m.rotation.z = Math.atan2(f.right.x, f.right.z);
+    m.position.copy(c).lerp(end, 0.5).setY(c.y + 0.012);
+    root.add(m);
+    addFlatStrip(c.clone(), end, 2.8, c.y);
+    for (const e of [-2.6, 2.6]) {
+      const pts = [];
+      for (let i = 0; i < 18; i++) pts.push(c.clone().addScaledVector(f.right, dir * (ROAD_HALF + 1 + i * 1.8)).addScaledVector(f.flat, e).setY(c.y + 0.05));
+      const flat = []; for (const q of pts) flat.push(q.x, q.y, q.z);
+      root.add(fatSegments(flat, inkMaterial({ opacity: .45, width: .8 })));
     }
-    const a = beside(s.t, -s.screen, ROAD_HALF + 1.4, 3.6);
-    anchor('junction', a.p.clone().lerp(c, 0.5));
-    const pole = post(4.4, 0.1); pole.position.copy(a.p); root.add(pole);
-    const names = ['KEEPERS', 'WORKSHOPS', 'THE NEXT KEEPER', 'CLUBS & PRESS'];
-    names.forEach((n, i) => {
-      const ang = [0.9, -0.7, 2.5, -2.3][i];
-      const arm = new THREE.Group();
-      arm.position.copy(a.p).setY(a.y + 3.9 - i * 0.55);
-      arm.rotation.y = ang;
-      const b = solid(new THREE.BoxGeometry(2.2, 0.36, 0.06), i === 0 ? null : '#1b1b20', i === 0 ? { material: fill(CRIMSON.clone().multiplyScalar(.7)) } : {});
-      b.position.x = 1.1; arm.add(b);
-      root.add(arm);
-      const l = label(n, { font: '600 60px Archivo, sans-serif', width: 2.6 + n.length * 0.05 });
-      const tip = new THREE.Vector3(Math.cos(ang) * 2.4, 0, -Math.sin(ang) * 2.4);
-      l.position.copy(arm.position).add(tip).add(new THREE.Vector3(0, 0.5, 0));
-      root.add(l);
-    });
+    // the turning: a dashed line, like the app's dashed "with you" mark
+    const dash = [];
+    for (let i = 0; i < 14; i++) {
+      const a0 = c.clone().addScaledVector(f.right, dir * (ROAD_HALF + 0.6 + i * 2.2)).setY(c.y + 0.06);
+      dash.push(a0, a0.clone().addScaledVector(f.right, dir * 1.1));
+    }
+    { const flat = []; for (const q of dash) flat.push(q.x, q.y, q.z); root.add(fatSegments(flat, inkMaterial({ opacity: .8, width: 1.2 }))); }
+    const withCar = label('WITH THE CAR', { font: '800 90px Archivo, sans-serif', width: 4.6, painted: true, color: 'rgba(233,227,211,.92)' });
+    frameAt(s.t + 0.016, f); withCar.position.copy(f.pos).setY(f.pos.y + 0.05); withCar.rotation.z = readFrom(Math.atan2(f.flat.x, f.flat.z)); root.add(withCar);
+    frameAt(s.t, f);
+    const withYou = label('WITH YOU', { font: '800 90px Archivo, sans-serif', width: 3.4, painted: true, color: 'rgba(233,227,211,.6)' });
+    withYou.position.copy(c).addScaledVector(f.right, dir * 8.5).setY(c.y + 0.05).addScaledVector(f.flat, -1.6); withYou.rotation.z = readFrom(Math.atan2(f.flat.x, f.flat.z)); root.add(withYou);
+    anchor('junction', c.clone().addScaledVector(f.right, dir * 5).addScaledVector(f.flat, 3));
   }
 
   /* 3 · Roadworks: the road's own surface says where each part of Datum stands */
   {
     const s = S.roadworks;
-    const marks = [[0.012, 'LIVE', '#F0566A'], [0.026, 'IN DEVELOPMENT', '#E9E3D3'], [0.04, 'PLANNED', 'rgba(233,227,211,.55)']];
+    const marks = [[0.012, 'LIVE', '#FFFFFF'], [0.026, 'IN DEVELOPMENT', 'rgba(233,227,211,.8)'], [0.04, 'PLANNED', 'rgba(233,227,211,.5)']];
     for (const [du, w, col] of marks) {
       frameAt(s.t + du, f);
       const l = label(w, { font: '800 90px Archivo, sans-serif', width: Math.min(5.4, 1.2 + w.length * 0.42), painted: true, color: col });
       l.position.copy(f.pos).setY(f.pos.y + 0.05);
-      l.rotation.z = Math.atan2(f.flat.x, f.flat.z) * 0; // keep upright on screen
+      l.rotation.z = readFrom(Math.atan2(f.flat.x, f.flat.z));   // along the road, read from behind
       root.add(l);
     }
     // cones through the in-development stretch
@@ -202,7 +197,7 @@ export function buildProps(scene, stops) {
     const a = beside(s.t, -s.screen, ROAD_HALF + 3.4);
     anchor('layby', a.p);
     pad(root, a, 4.4, 16, a.y);
-    const names = ['EXPORT\nEVERYTHING', 'A COPY ON\nYOUR DEVICE', 'FAIR\nNOTICE'];
+    const names = ['YOUR\nNOTES', 'DOWNLOAD', 'THE\nLIMITS'];   // proposed: match what the app does today
     names.forEach((n, i) => {
       const b = beside(s.t - 0.016 + i * 0.016, -s.screen, ROAD_HALF + 6.8);
       const p = post(1.7, 0.08); p.position.copy(b.p); root.add(p);
@@ -210,7 +205,7 @@ export function buildProps(scene, stops) {
       l.position.copy(b.p).setY(b.y + 2.4); root.add(l);
     });
     const exit = label('SAFE EXIT', { font: '700 90px Archivo, sans-serif', width: 3.6, painted: true, color: 'rgba(233,227,211,.6)' });
-    exit.position.copy(a.p).setY(a.y + 0.05); root.add(exit);
+    exit.position.copy(a.p).setY(a.y + 0.05); exit.rotation.z = readFrom(a.yaw); root.add(exit);
   }
 
   /* 5 · Hold REV: a rev dial painted on the tarmac; its needle follows your thumb */
@@ -220,6 +215,7 @@ export function buildProps(scene, stops) {
     anchor('rev', a.p);
     pad(root, a, 10.5, 10.5, a.y);
     const g = new THREE.Group(); g.position.copy(a.p).setY(a.y + 0.05);
+    g.rotation.y = VIEW.fromBehind ? a.yaw + Math.PI : 0;   // the dial reads from wherever the camera follows
     const R = 4;
     const pts = [];
     const a0 = Math.PI * 1.25, sweep = Math.PI * 1.5;
@@ -231,7 +227,7 @@ export function buildProps(scene, stops) {
       const c = Math.cos(t), sn = -Math.sin(t);
       ticks.push(new THREE.Vector3(c * R, 0, sn * R), new THREE.Vector3(c * (R - len), 0, sn * (R - len)));
       if (major) {
-        const n = label(String(i / 10), { font: '600 80px "IBM Plex Mono", monospace', width: 0.7, painted: true, color: i >= 68 ? '#F0566A' : '#E9E3D3' });
+        const n = label(String(i / 10), { font: '600 80px "IBM Plex Mono", monospace', width: 0.7, painted: true, flip: false, color: i >= 68 ? '#F0566A' : '#E9E3D3' });
         n.position.set(c * (R - 1.6), 0.01, sn * (R - 1.6)); g.add(n);
       }
     }
@@ -246,7 +242,7 @@ export function buildProps(scene, stops) {
     const pivot = new THREE.Group(); pivot.add(needle); pivot.position.y = 0.03; g.add(pivot);
     const hub = new THREE.Mesh(new THREE.CircleGeometry(0.35, 12), new THREE.MeshBasicMaterial({ color: '#E9E3D3' }));
     hub.rotation.x = -Math.PI / 2; hub.position.y = 0.04; g.add(hub);
-    const word = label('REV', { font: '700 120px "IBM Plex Mono", monospace', width: 1.6, painted: true, color: 'rgba(233,227,211,.7)' });
+    const word = label('REV', { font: '700 120px "IBM Plex Mono", monospace', width: 1.6, painted: true, flip: false, color: 'rgba(233,227,211,.7)' });
     word.position.set(0, 0.01, 2.2); g.add(word);
     root.add(g);
     api.dial = { pivot, a0, sweep };
@@ -276,8 +272,9 @@ export function buildProps(scene, stops) {
     root.add(b);
     const sign = label('ATELIER', { font: '700 90px Archivo, sans-serif', width: 3.6 });
     sign.position.copy(a.p).setY(a.y + 5.8); root.add(sign);
-    const vd = label('VD', { font: '600 120px Caveat, cursive', width: 1.6, color: '#F0566A' });
-    vd.position.copy(a.p).setY(a.y + 4.4).add(new THREE.Vector3(2.6, 0, 1.2)); root.add(vd);
+    const vd = label('VD', { font: '600 120px Caveat, cursive', width: 1.6, color: '#E9E3D3' });
+    vd.visible = false;   // proposed for phones: hidden; from the phone camera the initials sit on top of the ATELIER sign
+    root.add(vd);
   }
 
   /* 7 · The gate: the road ends at the invitation */
@@ -289,7 +286,9 @@ export function buildProps(scene, stops) {
     const beam = solid(new THREE.BoxGeometry(9, 0.4, 0.5), null, { material: fill(CRIMSON.clone().multiplyScalar(.75)) }); beam.position.y = 3.6; g.add(beam);
     root.add(g);
     anchor('gate', g.position);
-    const sign = label('INVITATIONS', { font: '700 90px Archivo, sans-serif', width: 5.2 });
+    const sign = label('THE NEXT KEEPER', { font: '700 90px Archivo, sans-serif', width: 6.0 });   // proposed
+    const mark = diamond(1.5); mark.position.copy(g.position).setY(f.pos.y + 0.07).addScaledVector(f.flat, -2.5); root.add(mark);
+    api.keeperMark = mark;
     sign.position.copy(g.position).add(new THREE.Vector3(0, 5.4, 0)); root.add(sign);
     addFlatStrip(f.pos.clone(), f.pos.clone().addScaledVector(f.flat, 16), 5, f.pos.y);
   }
