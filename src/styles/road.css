@@ -11,37 +11,68 @@
   --card-line:rgba(233,227,211,.14);
 }
 
-/* ---------- shared ---------- */
-.top{background:rgba(5,5,5,.9)}
-.card{position:relative;background:var(--card);border:1px solid var(--card-line);border-radius:10px;padding:clamp(20px,3vw,32px);
-  box-shadow:0 30px 80px -30px rgba(0,0,0,.8)}
-/* a hand-inked corner, as if the card were pinned to a drawing board */
-.card::before{content:"";position:absolute;left:-7px;top:-7px;width:26px;height:26px;border-left:1.5px solid var(--c-line);border-top:1.5px solid var(--c-line);border-radius:2px 0 0 0;opacity:.9}
-.card h2{max-width:22ch}
-.card .cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
-.card .film-play{margin-top:16px}
+/* ---------- the home road, version 7 (approved 1 Dec 2026) ----------
+   The words sit on the scene, never in a panel over the car: at the foot of the screen on phones
+   (where the thumb is, over a short fade) and in a column on the stop's side on desktop.
+   Headings: Archivo 600 at 87% width; plates at normal width; figures in IBM Plex Mono. */
+@font-face{font-family:"Archivo";font-weight:100 900;font-stretch:62% 125%;font-display:swap;src:url(/fonts/Archivo-wdth-latin.woff2) format("woff2")}
+.top{background:#050505}
 
-.doors{display:grid;gap:0 24px;margin-top:22px;border-top:1px solid var(--hair)}
-.doors .door{display:flex;flex-direction:column;gap:6px;padding:16px 0 14px;border-bottom:1px solid var(--hair);color:var(--text)}
-.doors .door p{color:var(--sec);font-size:var(--fs-14)}
-.doors .door h3{font-size:var(--fs-16)}
-@media (min-width:700px){.doors{grid-template-columns:1fr 1fr}}
+.card.rd{position:relative;color:var(--text)}
+.rd-plate{font-family:var(--display);font-stretch:100%;font-weight:500;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#A1A1AA;display:flex;align-items:center;gap:10px;margin:0}
+.rd-n{font-family:var(--mono);font-weight:500;letter-spacing:.02em;color:var(--text)}
+.rd-rule{width:28px;height:2px;background:var(--c-line);flex:none}
+.rd-h{font-family:var(--display);font-stretch:87%;font-weight:600;color:var(--text);letter-spacing:-.012em;font-size:clamp(28px,8.2vw,34px);line-height:1.05;margin:10px 0;max-width:none;text-wrap:balance}
+.rd-h span{display:block;text-wrap:balance}
+.rd-h.rd-hero{font-size:clamp(27px,9vw,38px);line-height:1.02;letter-spacing:-.016em;margin:12px 0}
+.rd-line{font-size:16px;line-height:1.45;color:#C9C9CF;text-wrap:pretty;max-width:32em;margin:0}
+.rd-acts{display:flex;flex-direction:column;align-items:stretch;margin-top:18px}
+.rd-btn{display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:var(--r);background:#fff;color:#0A0A0A;font:600 17px var(--display);text-decoration:none;text-align:center}
+.rd-btn:focus-visible,.rd-link:focus-visible,.rd-details summary:focus-visible{outline:2px solid #D4AF37;outline-offset:3px}
+.rd-link{display:flex;justify-content:center;align-items:center;min-height:44px;margin-top:6px;font-size:15px;color:var(--text);text-decoration:underline;text-decoration-color:rgba(255,255,255,.35);text-underline-offset:5px}
+.rd-note{text-align:center;font-size:13px;color:#8A8A93;margin:0}
+.rd-cue{margin:12px 0 0;text-align:center;font:400 11px var(--mono);letter-spacing:.24em;text-transform:uppercase;color:#A1A1AA}
+.rd-app{margin:0 0 18px;border:1px solid #24262E;border-radius:var(--r);overflow:hidden;background:#0A0A0B}
+.rd-app img{display:block;width:100%;height:auto}
+.rd-app figcaption{font:400 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#A1A1AA;padding:8px 14px;border-top:1px solid #24262E}
+.rd-ways{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:4px}
+.rd-ways h3{font:600 15px var(--display);display:flex;align-items:center;gap:10px;margin:0 0 6px}
+.rd-ways h3 i{display:inline-block;width:22px;height:2px;background:var(--c-line)}
+.rd-ways h3 i.o{background:none;border-top:1px dashed #A1A1AA}
+.rd-ways ul{margin:0;padding:0}
+.rd-ways li{list-style:none;font-size:14px;line-height:1.4;color:#C9C9CF;padding:2px 0;text-wrap:pretty}
+.rd-details{margin-top:12px;border-top:1px solid #24262E;border-bottom:1px solid #24262E}
+.rd-details summary{list-style:none;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:15px;color:var(--text);cursor:pointer}
+.rd-details summary::-webkit-details-marker{display:none}
+.rd-details summary::after{content:"›";color:#A1A1AA;font-size:18px;transition:transform .2s}
+.rd-details[open] summary::after{transform:rotate(90deg)}
+.rd-details p{font-size:14px;line-height:1.5;color:#C9C9CF;padding:0 0 12px;margin:0}
+.rd-status{margin:6px 0 0;border-top:1px solid #24262E}
+.rd-status div{display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:baseline;padding:11px 0;border-bottom:1px solid #24262E}
+.rd-status dt{font-family:var(--display);font-stretch:87%;font-weight:700;font-size:17px;text-transform:uppercase;letter-spacing:.02em}
+.rd-status div:nth-child(2) dt{color:rgba(233,227,211,.85)}
+.rd-status div:nth-child(3) dt{color:rgba(233,227,211,.55)}
+.rd-status dd{margin:0;font-size:15px;line-height:1.4;color:#C9C9CF}
+.rd-figure{display:flex;align-items:baseline;gap:14px;margin-top:14px;padding-top:12px;border-top:1px solid #24262E}
+.rd-figure b{font:500 56px/1 var(--mono);letter-spacing:-.02em;color:var(--text);white-space:nowrap}
+.rd-figure b small{font-size:22px;margin-left:4px;color:#A1A1AA}
+.rd-figure span{font-size:14px;line-height:1.4;color:#C9C9CF;max-width:12em}
+.rd-nots{margin:12px 0 0;padding:0;border-top:1px solid #24262E}
+.rd-nots li{list-style:none;display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #24262E;font-family:var(--display);font-stretch:87%;font-weight:600;font-size:19px}
+.rd-nots li::before{content:"";width:12px;height:2px;background:#8A8A93;flex:none}
+.card.rd .instrument{margin-top:16px}
+.card.rd .instrument-dial{width:min(100%,300px)}
+.instrument-rev{font-family:var(--display);font-weight:600}
 
-.states{display:grid;gap:14px;margin-top:22px}
-.states .state{display:grid;grid-template-columns:140px 1fr;gap:12px;align-items:start;padding-top:14px;border-top:1px solid var(--hair)}
-.trio{display:grid;gap:0;margin-top:20px;border-top:1px solid var(--hair)}
-.trio>div{display:flex;flex-direction:column;gap:6px;padding:14px 0;border-bottom:1px solid var(--hair)}
-.trio p{color:var(--sec);font-size:var(--fs-14)}
-.trio h3{font-size:var(--fs-16)}
-.card.wide .trio{gap:0 22px}
-@media (min-width:900px){.card.wide .trio{grid-template-columns:repeat(3,1fr)}}
-.card .still{max-width:none;margin:8px 0 0}
-.card .instrument{margin-top:18px}
-.card .instrument-dial{width:min(100%,300px)}
+/* over the road */
+.rd-side,.rd-thread,.rd-caption{display:none}
 
 /* ---------- still mode: the same content as a calm, readable page ---------- */
-.still-mode .world,.still-mode .route,.still-mode .skip-drive,.still-mode .scroll-hint,.still-mode .ignition{display:none}
-.still-mode main{max-width:820px;margin:0 auto;padding:32px 16px 64px;display:grid;gap:28px}
+.still-mode .world,.still-mode .route,.still-mode .skip-drive,.still-mode .ignition{display:none}
+.still-mode main{max-width:640px;margin:0 auto;padding:32px 20px 64px;display:grid;gap:44px}
+.still-mode .card.rd{padding-top:20px;border-top:1px solid #24262E}
+.still-mode .card.rd.rd-opening{border-top:0;padding-top:0}
+.still-mode .rd-cue{display:none}   /* nothing to drive on the still page */
 
 /* ---------- drive mode ---------- */
 .drive body{background:#050505}
@@ -53,50 +84,91 @@
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   animation:grain 1.2s steps(4) infinite}
 @keyframes grain{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-1%,3%)}100%{transform:translate(0,0)}}
-.vignette{position:absolute;inset:0;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.65) 100%)}
+.vignette{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 35%,transparent 55%,rgba(0,0,0,.55) 100%)}
 
 .drive .top,.drive main,.drive footer,.drive .route{position:relative;z-index:2}
 .drive footer{background:#050505}
+.drive .rd-thread{display:block;position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}
+.drive .rd-thread path{fill:none;stroke:var(--c-line);stroke-width:2;stroke-dasharray:1 1;stroke-dashoffset:1}
+.drive .rd-caption{display:block;position:fixed;z-index:3;margin:0;padding:3px 6px;background:#08090A;font:400 10px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#A1A1AA;pointer-events:none;transition:opacity .3s}
 
-.drive .stop{position:relative;min-height:190vh;padding:0 clamp(16px,4vw,56px)}
+.drive .stop{position:relative;min-height:190vh}
 .drive .stop.last{min-height:150vh}
-.drive .stop .card{position:sticky;top:clamp(84px,14vh,140px);width:min(460px,100%);
-  opacity:0;transform:translate3d(0,24px,0);transition:none}
+.drive .stop .card{position:sticky;opacity:0;transform:translate3d(0,24px,0);transition:none}
 /* a card gets its own compositing layer only while it is on screen (drive.js adds .live) */
 .drive .stop .card.live{will-change:opacity,transform}
-.drive .stop .card.wide{width:min(620px,100%)}
-.drive .stop[data-side="right"] .card{margin-left:auto}
 .drive .stop .card.on{pointer-events:auto}
 .drive .stop .card:not(.on){pointer-events:none}
-.drive .stop .card.hero-card{width:min(600px,100%)}
-.drive .hero-card h1{font-size:clamp(2.4rem,4.6vw,4rem)}
-.drive .hero-card{background:linear-gradient(180deg,rgba(10,10,12,.72),rgba(10,10,12,.5));border-color:transparent;box-shadow:none}
-.drive .hero-card::before{display:none}
-.drive #stop-garage{padding-top:min(10vh,80px)}
+.drive .card.rd .instrument-dial{display:none}       /* the painted dial on the road is the dial */
 
-/* Phones: cards sit low, the car drives in the top half */
-@media (max-width:759px){
-  .drive .stop{min-height:200vh;padding:0 12px}
-  /* No inner scroll box: drive.js lifts a tall card (top = 42svh minus its overflow) and
-     lengthens its stop by the same amount, so the page itself scrolls through the card. */
-  .drive .stop .card,.drive .stop .card.wide{position:sticky;top:42svh;width:100%}
-  .drive #stop-garage{padding-top:0}
-  .drive #stop-garage .card{top:38svh}
-  .drive .stop[data-side="right"] .card{margin-left:0}
-  .drive .hero-card h1{font-size:2.2rem}
-  .states .state{grid-template-columns:1fr}
+/* Phones and small tablets: the words sit at the foot of the screen over a short fade; drive.js
+   sets each card's sticky top so it rests on the bottom edge, and lengthens a stop whose words
+   are taller than the room left above them, so the page itself scrolls through them. */
+@media (max-width:1023px){
+  .drive .stop{min-height:200vh;padding:0}
+  .drive .stop .card{top:60svh;width:100%;max-width:560px;margin:0 auto;padding:96px 20px calc(22px + env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,rgba(8,9,10,0) 0,rgba(8,9,10,.88) 78px,#08090A 130px)}
+  .drive .rd-app{margin-left:-20px;margin-right:-20px;border-left:0;border-right:0;border-radius:0}
+  .drive .rd-app figcaption{padding-left:20px}
+  .drive .rd-caption{left:10px;top:calc(var(--top-h,108px) + 14px)}
+  .route a{pointer-events:none}
 }
+@media (max-width:359px){.rd-plate{letter-spacing:.1em;gap:8px}.rd-rule{width:18px}.rd-status div{grid-template-columns:112px 1fr}.rd-status dt{font-size:15px}.rd-figure b{font-size:48px}}
 
-/* Route map: the stops, on the right edge */
-.route{position:fixed !important;right:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;z-index:40 !important}
-.route a{display:flex;flex-direction:row-reverse;align-items:center;justify-content:flex-start;gap:10px;min-height:28px;color:var(--muted);text-decoration:none;font-size:var(--fs-12);font-family:var(--mono);letter-spacing:.04em}
-.route a span{opacity:0;transform:translateX(6px);transition:opacity .25s,transform .25s;white-space:nowrap;background:rgba(5,5,5,.7);padding:2px 6px;border-radius:4px}
-.route a i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ink);opacity:.55;transition:all .25s}
-.route a.done i{background:var(--c-line);border-color:var(--c-line);opacity:1}
-.route a.here i{width:13px;height:13px;background:var(--c-line);border-color:#fff;opacity:1}
-.route a:hover span,.route a:focus-visible span,.route a.here span{opacity:1;transform:none;color:var(--text)}
-.route::before{content:"";position:absolute;right:18px;top:12px;bottom:12px;width:1px;background:repeating-linear-gradient(var(--ink) 0 3px,transparent 3px 7px);opacity:.3;z-index:-1}
-@media (max-width:759px){.route{right:6px;top:auto;bottom:auto;top:96px;transform:none}.route a span{display:none}.route a{min-height:22px}.route::before{right:10px}}
+/* Desktop: a column on the stop's side, over a fade from that edge (drive.js sets its opacity);
+   the camera frames the car and its scenery in the rest of the screen. */
+@media (min-width:1024px){
+  :root{--col:540px;--gut:clamp(48px,6.5vw,112px)}
+  .drive .stop{padding:0 var(--gut)}
+  .drive .stop .card{width:var(--col);top:30vh}
+  .drive .stop[data-side="right"] .card{margin-left:auto}
+  .drive .rd-side{display:block;position:fixed;top:0;bottom:0;width:calc(var(--col) + var(--gut) * 2 + 260px);z-index:1;pointer-events:none;opacity:0}
+  .drive .rd-side.l{left:0;background:linear-gradient(90deg,rgba(8,9,10,.94) 0,rgba(8,9,10,.9) calc(100% - 300px),rgba(8,9,10,0) 100%)}
+  .drive .rd-side.r{right:0;background:linear-gradient(270deg,rgba(8,9,10,.94) 0,rgba(8,9,10,.9) calc(100% - 300px),rgba(8,9,10,0) 100%)}
+  .drive .rd-caption{right:var(--gut);bottom:28px}
+  .rd-h{font-size:44px;line-height:1.04;margin:14px 0}
+  .rd-h.rd-hero{font-size:54px;line-height:1.0;letter-spacing:-.02em;margin:16px 0}
+  .rd-line{font-size:19px;line-height:1.5;max-width:28em}
+  .rd-acts{flex-direction:row;align-items:center;gap:24px;margin-top:26px}
+  .rd-btn{display:inline-flex}
+  .rd-acts .rd-link{margin-top:0}
+  .rd-note{text-align:left;margin-top:8px}
+  .rd-cue{text-align:left;margin-top:22px}
+  .rd-app{margin:26px 0 0;order:3}
+  .card.rd:has(.rd-app){display:flex;flex-direction:column}
+  .card.rd:has(.rd-app) .rd-plate{order:1}.card.rd:has(.rd-app) .rd-h{order:2}.card.rd:has(.rd-app) .rd-details{order:4}
+  .rd-ways{gap:28px;margin-top:8px}
+  .rd-ways h3{font-size:17px}
+  .rd-ways li{font-size:16px;padding:3px 0}
+  .rd-details{margin-top:18px}
+  .rd-status div{grid-template-columns:190px 1fr;padding:14px 0}
+  .rd-status dt{font-size:22px}
+  .rd-status dd{font-size:17px}
+  .rd-figure{margin-top:20px;padding-top:16px}
+  .rd-figure b{font-size:96px}
+  .rd-figure b small{font-size:32px}
+  .rd-figure span{font-size:16px;max-width:13em}
+  .rd-nots li{font-size:26px;padding:12px 0}
+}
+@media (min-width:1024px) and (max-width:1279px){:root{--col:440px}.rd-h.rd-hero{font-size:46px}.rd-h{font-size:38px}.rd-figure b{font-size:80px}.rd-nots li{font-size:22px}}
+
+/* The route: eight steps under the header. A step fills as the car drives to its stop; the
+   current stop is crimson. Labelled links on desktop; on phones a slim bar, display only
+   (eight steps are narrower than a 44px target there). */
+.route{position:fixed !important;left:16px;right:16px;top:calc(var(--top-h,64px) + 6px);display:grid;grid-template-columns:repeat(8,1fr);gap:4px;z-index:40 !important}
+.route a{display:block;text-decoration:none;color:#8A8A93}
+.route a i{display:block;height:2px;background:#2A2B30;position:relative;overflow:hidden}
+.route a i::after{content:"";position:absolute;inset:0;background:#8A8A93;transform-origin:left;transform:scaleX(var(--fill,0))}
+.route a.here i::after{background:var(--c-line)}
+.route a span{display:none}
+.route a:focus-visible{outline:2px solid #D4AF37;outline-offset:2px}
+@media (min-width:1024px){
+  .route{left:var(--gut);right:var(--gut);gap:6px}
+  .route a{padding:10px 0 6px;min-height:44px}
+  .route a span{display:block;margin-top:9px;font:500 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .route a.here span{color:var(--text)}
+}
+@media (min-width:1024px) and (max-width:1279px){.route a span{visibility:hidden}.route a.here span{visibility:visible;overflow:visible}}
 
 /* ---------- Skip the drive / Take the drive ----------
    Minimal, and never over the content: no plate or box, just a small inked diagram of what each
@@ -141,8 +213,8 @@
 .skip-drive.on-right{left:auto;right:8px}
 /* phones: just under the header; the label shows at the start, then folds to the drawing alone
    (still read out as "Skip the drive"); the tap area stays 44px */
-@media (max-width:759px){
-  .skip-drive{left:4px;bottom:auto;top:calc(var(--top-h,108px) + 2px);font-size:10.5px;min-width:44px}
+@media (max-width:1023px){
+  .skip-drive{left:auto;right:4px;bottom:auto;top:calc(var(--top-h,108px) + 10px);font-size:10.5px;min-width:44px}
   .skip-drive .sign-art{width:36px;height:13.5px}
   .skip-drive span{display:inline-block;max-width:9em;overflow:hidden;white-space:nowrap;transition:max-width .35s ease,opacity .25s}
   .skip-drive.compact{gap:0}
@@ -164,11 +236,7 @@
 .veil{position:fixed;inset:0;z-index:90;background:#050505;opacity:0;pointer-events:none;transition:opacity .36s ease}
 .veil.on{opacity:1;pointer-events:auto}
 
-.scroll-hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:8px;font:500 var(--fs-12)/1 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--ink);opacity:.8;transition:opacity .4s;pointer-events:none}
-.scroll-hint i{width:1px;height:36px;background:linear-gradient(var(--ink),transparent);animation:hint 1.6s ease-in-out infinite}
-@keyframes hint{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
-.scroll-hint.gone{opacity:0}
-@media (max-width:759px){.scroll-hint{display:none}}
+
 
 .ignition{position:fixed;inset:0;z-index:100;background:#050505;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
   font:500 var(--fs-12)/1 var(--mono);letter-spacing:.24em;text-transform:uppercase;color:var(--sec);transition:opacity .6s ease}

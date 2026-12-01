@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import Lenis from 'lenis';
 import { gsap } from 'gsap';
 import { frameAt, LENGTH } from './scene/path.js';
-import { shared, lifeLine, BG, CAM_TILT, setInkResolution } from './scene/ink.js';
-import { buildRoad, buildLand, buildTrees } from './scene/land.js';
+import { shared, lifeLine, BG, setInkResolution, VIEW } from './scene/ink.js';
+import { buildRoad, buildLand, buildTrees, buildWalls } from './scene/land.js';
 import { buildProps } from './scene/props.js';
 import { buildCar } from './scene/car.js';
 import { isOverviewPath, sectionInView } from './view.js';
@@ -14,9 +14,47 @@ const ease = (u) => u * u * (3 - 2 * u);
 // frame-rate independent easing toward a target: the same feel at 30, 60 or 120 fps
 const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
 
+/* The camera, stop by stop (approved 1 Dec 2026). Head-on in the garage; then it follows from behind,
+   so the crimson line the car paints runs down the screen towards the words; each stop has its own shot.
+   yaw: degrees round from straight behind the car (180 is in front). face: stand beyond the car and
+   look over it at the stop's scenery. pitch: degrees above the ground. dist: metres. at: what it looks
+   at, from the car (0) to the scenery (1). ahead/lift: metres along the road and up.
+   Phones: k places that point in the room above the words (0 top, 1 the words' top edge); free is the
+   share of a 390 x 844 screen that room takes, and shorter screens widen the lens to keep the view.
+   Desktop: kx/ky place it in the part of the screen beside the words' column. */
+const SHOTS = {
+  phone: {
+    travel: { yaw: 0, pitch: 46, dist: 30, fov: 48, at: 0, ahead: 9, lift: 0.5, k: 0.346, free: 0.917, face: 0 },
+    garage: { yaw: 180, pitch: 21, dist: 17, fov: 40, at: 0, ahead: 0, lift: 2.1, k: 0.383, free: 0.592, face: 0 },
+    record: { yaw: 4, pitch: 52, dist: 34, fov: 44, at: 0.44, ahead: 0, lift: 0, k: 0.347, free: 0.539, face: 0 },
+    junction: { yaw: 0, pitch: 72, dist: 38, fov: 46, at: 0.6, ahead: 0, lift: 0, k: 0.341, free: 0.608, face: 0 },
+    roadworks: { yaw: 0, pitch: 62, dist: 41, fov: 46, at: 0, ahead: 10, lift: 0, k: 0.311, free: 0.602, face: 0 },
+    layby: { yaw: 0, pitch: 52, dist: 44, fov: 46, at: 0.85, ahead: 0, lift: 0.8, k: 0.382, free: 0.567, face: 0 },
+    rev: { yaw: 0, pitch: 64, dist: 40, fov: 46, at: 0.5, ahead: 0, lift: 0, k: 0.3, free: 0.699, face: 0 },
+    atelier: { yaw: 25, pitch: 27, dist: 32, fov: 42, at: 0.5, ahead: 0, lift: 2.6, k: 0.413, free: 0.55, face: 1 },
+    gate: { yaw: 0, pitch: 21, dist: 26, fov: 44, at: 0, ahead: 5, lift: 2.0, k: 0.44, free: 0.553, face: 0 },
+  },
+  desk: {
+    travel: { yaw: 0, pitch: 38, dist: 30, fov: 36, at: 0, ahead: 10, lift: 0.5, kx: 0.5, ky: 0.5, face: 0 },
+    garage: { yaw: 180, pitch: 13, dist: 15.5, fov: 32, at: 0, ahead: 0, lift: 1.9, kx: 0.5, ky: 0.44, face: 0 },
+    record: { yaw: -30, pitch: 46, dist: 30, fov: 34, at: 0.5, ahead: 0, lift: 0, kx: 0.45, ky: 0.36, face: 0 },
+    junction: { yaw: 0, pitch: 66, dist: 40, fov: 36, at: 0.6, ahead: 0, lift: 0, kx: 0.45, ky: 0.48, face: 0 },
+    roadworks: { yaw: 0, pitch: 52, dist: 40, fov: 36, at: 0, ahead: 8, lift: 0, kx: 0.5, ky: 0.4, face: 0 },
+    layby: { yaw: 0, pitch: 46, dist: 42, fov: 36, at: 0.75, ahead: 0, lift: 0.8, kx: 0.5, ky: 0.5, face: 0 },
+    rev: { yaw: 0, pitch: 60, dist: 36, fov: 36, at: 0.55, ahead: 0, lift: 0, kx: 0.44, ky: 0.5, face: 0 },
+    atelier: { yaw: 25, pitch: 22, dist: 31, fov: 32, at: 0.5, ahead: 0, lift: 2.2, kx: 0.5, ky: 0.44, face: 1 },
+    gate: { yaw: 0, pitch: 15, dist: 25, fov: 34, at: 0, ahead: 5.5, lift: 2.0, kx: 0.5, ky: 0.40, face: 0 },
+  },
+};
+// the run to the finish after "Skip the drive": higher, so more of the road shows
+const OVERVIEW = { pitch: 62, dist: 62, fov: 44 };
+const SHOT_KEYS = ['pitch', 'dist', 'fov', 'at', 'ahead', 'lift', 'k', 'free', 'kx', 'ky'];
+const D2R = Math.PI / 180;
+const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
 /* startAt: a stop index to open the road at (coming from the whole-page view). */
 export async function start({ startAt = null } = {}) {
-  const mobile = matchMedia('(max-width: 759px)').matches;
+  const mobile = matchMedia('(max-width: 1023px)').matches;   // phones and small tablets: words at the foot of the screen
   const canvas = document.getElementById('world');
   const ignition = document.getElementById('ignition');
 
@@ -53,31 +91,32 @@ export async function start({ startAt = null } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(pr);
   renderer.setClearColor(BG);
+  // cast shadows from the sun, drawn as ink hatching by the land and road shaders
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(BG, 50, 120);
   scene.add(new THREE.HemisphereLight('#c9c4b8', '#050505', 1.1));
   const sun = new THREE.DirectionalLight('#ffffff', 0.9);
   sun.position.set(-30, 50, -20);
-  scene.add(sun);
+  const sunDir = sun.position.clone().normalize();
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 1, far: 220 });
+  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; sun.shadow.radius = 2.5;
+  scene.add(sun, sun.target);
 
-  const cam = new THREE.PerspectiveCamera(mobile ? 50 : 38, 1, 0.5, 400);
-  const CAM = {
-    base: mobile ? { h: 36, d: 20, ahead: 8 } : { h: 28, d: 18, ahead: 3 },
-    garage: mobile ? { h: 26, d: 16, ahead: 5 } : { h: 21, d: 15, ahead: 1 },
-    near: mobile ? { h: 32, d: 18, ahead: 7 } : { h: 25, d: 16, ahead: 2 },
-    close: mobile ? { h: 30, d: 17, ahead: 6 } : { h: 25, d: 16, ahead: 1 },
-    gate: mobile ? { h: 34, d: 20, ahead: 8 } : { h: 27, d: 19, ahead: 2 },
-    // the run to the finish after "Skip the drive": higher, so more of the road shows
-    overview: mobile ? { h: 58, d: 30, ahead: 14 } : { h: 46, d: 26, ahead: 9 },
-  };
-  CAM_TILT.value = Math.atan2(CAM.base.h, CAM.base.d);
+  const cam = new THREE.PerspectiveCamera(48, 1, 0.3, 400);
+  const SH = SHOTS[mobile ? 'phone' : 'desk'];
 
   /* ---------- the world ---------- */
+  VIEW.fromBehind = true;                           // painted words read from behind the car
   const props = buildProps(scene, stops);          // registers aprons first...
   buildRoad(scene);
   buildLand(scene, { mobile });                     // ...so the land is shaped around them
   const avoid = stops.map((s) => { const f = frameAt(s.t); return { x: f.pos.x, z: f.pos.z, r: 18 }; });
   buildTrees(scene, { mobile, avoid });
+  buildWalls(scene, { mobile, avoid: stops.map((s) => { const f = frameAt(s.t); const a = props.anchors[s.id] || f.pos; return { x: (f.pos.x + a.x) / 2, z: (f.pos.z + a.z) / 2, r: 15 }; }) });
   // where the camera looks while parked at a stop: between the car and that stop's scenery
   stops.forEach((s) => {
     const at = frameAt(s.t, {}).pos.clone();
@@ -92,6 +131,28 @@ export async function start({ startAt = null } = {}) {
   const model = preview ? tryCar : canvas.dataset.car || null;
   const car = buildCar({ model, modelYaw: parseFloat(preview ? q.get('yaw') : canvas.dataset.carYaw) || 0 });
   scene.add(car.group);
+  // shadows: solid things cast them; the land, road and aprons receive them
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.material.isMeshLambertMaterial && !o.material.transparent) o.castShadow = true;
+    if (o.material.isShaderMaterial && o.material.lights) o.receiveShadow = true;
+  });
+  // upright signs turn to face the camera; the keeper-change mark fills in at the gate
+  const upright = [];
+  scene.traverse((o) => { if (o.userData.upright) upright.push(o); });
+  if (props.keeperMark) props.keeperMark.scale.setScalar(0.001);
+  // no centre dashes through the painted roadworks words
+  const works = stops.find((s) => s.id === 'roadworks');
+  scene.traverse((o) => { if (o.material?.uniforms?.uQuiet && works) o.material.uniforms.uQuiet.value.set(works.t + 0.004, works.t + 0.048); });
+  // the shot each stop blends in over, without touching its neighbours
+  stops.forEach((s, i) => {
+    const gaps = [stops[i - 1], stops[i + 1]].filter(Boolean).map((n) => Math.abs(n.t - s.t));
+    s.reach = Math.min(0.08, 0.5 * Math.min(...gaps));
+  });
+  const sideL = document.querySelector('.rd-side.l'), sideR = document.querySelector('.rd-side.r');
+  const thread = document.querySelector('.rd-thread path'), threadSvg = document.querySelector('.rd-thread');
+  const caption = document.querySelector('.rd-caption');
+  const appImg = document.querySelector('#stop-record .rd-app img');
 
   /* ---------- smooth scroll ---------- */
   const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, touchMultiplier: 1.4 });
@@ -110,19 +171,31 @@ export async function start({ startAt = null } = {}) {
   const docTop = (el) => el.getBoundingClientRect().top + scrollY;
   function fitPhoneCards() {
     const svh = svhProbe.offsetHeight || innerHeight;
+    const minTop = Math.round(svh * 0.3);                    // at least this much of the scene stays in view
     stops.forEach((s, i) => {
-      const stick = (i === 0 ? 0.38 : 0.42) * svh;           // mirrors road.css (38svh / 42svh)
-      const extra = Math.max(0, Math.round(s.card.offsetHeight - (svh - stick - 12)));
-      s.stick = stick;
-      // the hero card starts at its line on load, then scrolls up natively as you read
+      const h = s.card.offsetHeight;
+      const stick = Math.max(minTop, svh - h);               // the words rest on the bottom edge
+      const extra = Math.max(0, Math.round(h - (svh - stick)));
+      s.stick = stick; s.wordsTop = stick - extra + 96 - 14;  // where the words (not the fade) begin
+      // the opening's words start at their line on load, then scroll up natively as you read
       if (i === 0) {
         const pad = `${Math.max(0, Math.round(stick - docTop(s.el)))}px`;
         if (s.el.style.paddingTop !== pad) s.el.style.paddingTop = pad;
       }
-      if (s.extra === extra && s.svh === svh) return;
-      s.extra = extra; s.svh = svh;
+      if (s.extra === extra && s.svh === svh && s.h === h) return;
+      s.extra = extra; s.svh = svh; s.h = h;
       s.card.style.top = `${Math.round(stick - extra)}px`;
       s.el.style.minHeight = extra ? `calc(${i === stops.length - 1 ? 150 : 200}vh + ${extra}px)` : '';
+    });
+  }
+  // desktop: each stop's words sit in their column, centred in the height below the route
+  function fitDeskCards() {
+    const topMin = (topBar?.offsetHeight || 64) + 70;
+    stops.forEach((s) => {
+      const h = s.card.offsetHeight;
+      s.card.style.top = `${Math.round(Math.max(topMin, (innerHeight - h) / 2 + 20))}px`;
+      const r = s.card.getBoundingClientRect();
+      s.colL = r.left; s.colR = r.right; s.left = s.screen === -1;
     });
   }
   // A tall card is never moved by script (that lags a frame behind native scrolling and
@@ -135,7 +208,7 @@ export async function start({ startAt = null } = {}) {
     if (mode === 'overview') { sizeCanvas(); return; }
     // phones: the small viewport, so the address bar showing or hiding moves nothing
     vh = mobile ? (svhProbe.offsetHeight || innerHeight) : innerHeight;
-    if (mobile) fitPhoneCards();
+    if (mobile) fitPhoneCards(); else fitDeskCards();
     if (skipLink) signRect = skipLink.getBoundingClientRect();
     const maxS = document.documentElement.scrollHeight - vh;
     knots = stops.map((s, i) => {
@@ -161,6 +234,7 @@ export async function start({ startAt = null } = {}) {
       lastW = w; lastH = hgt;
       renderer.setSize(w, hgt, false);
       setInkResolution(w, hgt, pr);
+      threadSvg?.setAttribute('viewBox', `0 0 ${w} ${hgt}`);
       cam.aspect = w / hgt;
       cam.updateProjectionMatrix();
     }
@@ -193,7 +267,9 @@ export async function start({ startAt = null } = {}) {
   const takeBtn = document.querySelector('.take-drive');
   skipLink?.addEventListener('click', (e) => { e.preventDefault(); skip(); });
   takeBtn?.addEventListener('click', () => toDrive());
-  stops.forEach((s, i) => s.el.addEventListener('focusin', () => { if (mode === 'drive' && !s.on) go(i); }));
+  // focus inside a stop's words drives the car there, even if the browser's own focus scroll already
+  // brought the words into view before the car arrived
+  stops.forEach((s, i) => s.el.addEventListener('focusin', () => { if (mode === 'drive' && Math.abs(carT - s.t) > 0.002) go(i); }));
   if (location.hash === '#instrument') requestAnimationFrame(() => go(stops.findIndex((s) => s.id === 'rev')));
 
   /* ---------- REV: the painted dial and the car answer the real control ---------- */
@@ -222,12 +298,26 @@ export async function start({ startAt = null } = {}) {
   const hint = document.querySelector('.scroll-hint');
   const f = {};
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(), tmp = new THREE.Vector3();
+  const fAhead = {}, fLine = {}, pq = new THREE.Quaternion(), carBox = new THREE.Box3();
+  let lastCamT = -1;
+  // where the car's body is on screen, as a rectangle (for the framing guard and the checks)
+  function carRect() {
+    car.group.updateMatrixWorld(true);
+    carBox.setFromObject(car.group.children[0]);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const x of [carBox.min.x, carBox.max.x]) for (const y of [carBox.min.y, carBox.max.y]) for (const z of [carBox.min.z, carBox.max.z]) {
+      tmp.set(x, y, z).project(cam);
+      const sx = (tmp.x * 0.5 + 0.5) * lastW, sy = (-tmp.y * 0.5 + 0.5) * lastH;
+      x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+    }
+    return { x0, x1, y0, y1 };
+  }
   let carT = 0, lastYaw = null, lean = 0, beam = 0.25, ignited = false, first = true;
   const clock = new THREE.Clock();
 
   // ?perf=1: a small readout (frame rate, slow frames, draw calls, resolution) for testing on devices
   const hud = new URLSearchParams(location.search).get('perf') === '1' ? makeHud(renderer) : null;
-  if (hud) window.__drive = { renderer, scene };
+  if (hud) window.__drive = { renderer, scene, carRect: () => carRect(), carT: () => carT, knots: () => knots.map((k) => ({ a: Math.round(k.a), b: Math.round(k.b), mid: Math.round(k.mid), t: k.t })), scroll: () => lenis.scroll };
 
   measure();
   addEventListener('resize', remeasure);
@@ -488,58 +578,117 @@ export async function start({ startAt = null } = {}) {
         }
       }
     }
+    // the route: a step fills as the car drives to its stop; the current stop is crimson
     routeLinks.forEach((a, i) => {
       a.classList.toggle('here', i === here);
       a.classList.toggle('done', i !== here && stops[i].t <= carT + 0.002);
+      const fill = i === 0 ? 1 : ease(clamp((carT - stops[i - 1].t) / (stops[i].t - stops[i - 1].t), 0, 1));
+      if (Math.abs((a._fill ?? -1) - fill) > 0.002) { a._fill = fill; a.style.setProperty('--fill', fill.toFixed(3)); }
     });
     if (hint) hint.classList.toggle('gone', s > 40 || skipping);
     setOdo(Math.round(64210 * ease(clamp(carT / recordT, 0, 1))));
 
-    // camera: a world-aligned chase from above; the road ahead runs down the screen
-    let p = { ...CAM.base };
-    for (const st of stops) {
-      if (!st.cam) continue;
-      const w = 1 - smooth(0, 0.07, Math.abs(carT - st.t));
-      if (w <= 0) continue;
-      const c = CAM[st.cam];
-      for (const k of ['h', 'd', 'ahead']) p[k] = THREE.MathUtils.lerp(p[k], c[k], w);
-    }
+    // ---- the camera: travelling from behind, blended into the nearest stop's own shot ----
+    let near = stops[0], nearD = Infinity;
+    for (const st of stops) { const d = Math.abs(carT - st.t); if (d < nearD) { nearD = d; near = st; } }
     const lift = skipping ? run.lift : 0;
-    if (lift > 0) for (const k of ['h', 'd', 'ahead']) p[k] = THREE.MathUtils.lerp(p[k], CAM.overview[k], lift);
-    const L0 = Math.hypot(p.h, p.d);
-    const groundW = 2 * L0 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect;
-    let lx = f.pos.x, lz = f.pos.z + p.ahead;
-    for (const st of stops) {
-      const w = ease(1 - smooth(0, 0.045, Math.abs(carT - st.t)));
-      if (w <= 0) continue;
-      lx += (st.focus.x - f.pos.x) * w * (1 - lift);
-      lz += (st.focus.z - f.pos.z) * w * 0.6 * (1 - lift);
+    const w = ease(1 - smooth(0, near.reach, nearD)) * (1 - lift);
+    const T0 = SH.travel, S = SH[near.id] || T0;
+    const shot = {};
+    for (const k of SHOT_KEYS) shot[k] = THREE.MathUtils.lerp(T0[k] ?? 0, S[k] ?? 0, w);
+    if (lift > 0) for (const k of ['pitch', 'dist', 'fov']) shot[k] = THREE.MathUtils.lerp(shot[k], OVERVIEW[k], lift);
+    frameAt(Math.min(1, carT + 12 / LENGTH), fAhead);
+    const roadYaw = carT + 12 / LENGTH > 1 ? Math.atan2(f.flat.x, f.flat.z) : Math.atan2(fAhead.pos.x - f.pos.x, fAhead.pos.z - f.pos.z);
+    camLook.copy(f.pos).addScaledVector(f.flat, shot.ahead).lerp(near.focus, shot.at * w);
+    camLook.y = THREE.MathUtils.lerp(f.pos.y, near.focus.y, shot.at * w) + shot.lift;
+    const behind = roadYaw + Math.PI;
+    let stopYaw = behind + S.yaw * D2R;
+    if (S.face) { const facing = Math.atan2(f.pos.x - near.focus.x, f.pos.z - near.focus.z); stopYaw = behind + wrapA(facing - behind) * 0.75 + S.yaw * D2R; }
+    let dyaw = wrapA(stopYaw - behind); if (Math.abs(Math.abs(dyaw) - Math.PI) < 0.02) dyaw = Math.PI;   // the opening swing always goes the same way
+    const camYaw = behind + dyaw * w, camPitch = shot.pitch * D2R;
+    // narrower desktops: less room beside the words, so the camera stands further back
+    if (!mobile && near.colL != null) {
+      const gut = near.left ? near.colL : lastW - near.colR;
+      const freeW = near.left ? lastW - gut - near.colR - 40 : near.colL - 40 - gut;
+      shot.dist *= THREE.MathUtils.lerp(1, clamp(660 / Math.max(200, freeW), 1, 1.45), w);
     }
-    // keep the scene in the half of the screen the card leaves free
-    const card = stops[here];
-    const cv = Math.max(0, card.vis);
-    if (mobile) lz += 5 * cv;
-    else lx += card.screen * groundW * 0.2 * cv;
-    tmp.set(lx, f.pos.y, lz);
-    if (first) { camLook.copy(tmp); }
-    const camMoving = camLook.distanceToSquared(tmp) > 4e-6;
-    const follow = damp(skipping ? 8 : 3.5, dt);              // tighter during the skip run
-    camLook.lerp(tmp, follow);
-    // the view may trail, but never so far that the car leaves the screen (long jumps, the run)
-    const maxLook = 0.22 * L0;
-    if (camLook.distanceTo(tmp) > maxLook) camLook.sub(tmp).setLength(maxLook).add(tmp);
-    const want = tmp.set(camLook.x, camLook.y + p.h, camLook.z + p.d);
-    const camAway = camPos.distanceToSquared(want) > 4e-6;
-    if (first) camPos.copy(want); else camPos.lerp(want, follow);
-    // ...and the camera never falls so far behind that it swings over the point it looks at
-    const maxLag = 0.3 * Math.hypot(p.h, p.d);
-    if (camPos.distanceTo(want) > maxLag) camPos.sub(want).setLength(maxLag).add(want);
-    cam.position.copy(camPos);
+    cam.position.set(camLook.x + Math.sin(camYaw) * Math.cos(camPitch) * shot.dist, camLook.y + Math.sin(camPitch) * shot.dist, camLook.z + Math.cos(camYaw) * Math.cos(camPitch) * shot.dist);
     cam.lookAt(camLook);
-    const L = Math.hypot(p.h, p.d);
-    scene.fog.near = shared.uFogNear.value = L + 14;
-    scene.fog.far = shared.uFogFar.value = L + 62;
+    // where the subject sits on screen: in the room the words leave free
+    const W = lastW, H = lastH, topH = (topBar?.offsetHeight || 64);
+    let ox = 0, oy = 0;
+    if (!mobile && near.colL != null) {
+      const gut = near.left ? near.colL : W - near.colR;
+      const fl = near.left ? near.colR + 40 : gut, fr = near.left ? W - gut : near.colL - 40;
+      const top = topH + 70, tx = THREE.MathUtils.lerp(W / 2, fl + (fr - fl) * S.kx, w), ty = THREE.MathUtils.lerp(top + (H - top) * T0.ky, top + (H - top) * S.ky, w);
+      cam.fov = shot.fov; ox = W / 2 - tx; oy = H / 2 - ty;
+    } else {
+      const top = topH + 14, floorTop = THREE.MathUtils.lerp(H, near.wordsTop ?? H, w);
+      const ratio = clamp(shot.free / Math.max(0.2, (floorTop - top) / H), 0.85, 1.5);
+      cam.fov = 2 * Math.atan(Math.tan(shot.fov * D2R / 2) * ratio) / D2R;
+      oy = H / 2 - (top + (floorTop - top) * shot.k);
+    }
+    cam.setViewOffset(W, H, ox, oy, W, H);
+    // the framing guard: at a stop the car is never under the words or past a screen edge
+    if (w > 0.001) {
+      cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+      const cr = carRect(), top = mobile ? topH + 20 : topH + 76;
+      let gx = 0, gy = 0;
+      if (!mobile && near.colL != null) {
+        if (near.left) { if (cr.x0 < near.colR + 32) gx = near.colR + 32 - cr.x0; }
+        else if (cr.x1 > near.colL - 32) gx = near.colL - 32 - cr.x1;
+        if (cr.y1 > H - 16) gy = H - 16 - cr.y1;
+      } else {
+        const wordsTop = (near.wordsTop ?? H) - 14;
+        if (cr.y1 > wordsTop) gy = wordsTop - cr.y1;
+        if (cr.x0 < 12) gx = 12 - cr.x0; else if (cr.x1 > W - 12) gx = W - 12 - cr.x1;
+      }
+      if (cr.y0 + gy < top) gy = top - cr.y0;
+      if (gx || gy) { ox -= gx * w; oy -= gy * w; cam.setViewOffset(W, H, ox, oy, W, H); }
+    }
+    cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    const camMoving = Math.abs(carT - lastCamT) > 1e-7 || lift > 0; lastCamT = carT;
+    const camAway = false;
+    scene.fog.near = shared.uFogNear.value = shot.dist + 16;
+    scene.fog.far = shared.uFogFar.value = shot.dist + 70;
+    sun.target.position.copy(camLook); sun.position.copy(camLook).addScaledVector(sunDir, 110);
+    scene.updateMatrixWorld();
+    for (const o of upright) { o.parent.getWorldQuaternion(pq); o.quaternion.copy(pq.invert().multiply(cam.quaternion)); }
+    if (props.keeperMark) props.keeperMark.scale.setScalar(Math.max(0.001, 1 - Math.pow(1 - smooth(0.975, 1, carT), 3)));
     shared.uTime.value = time / 1000;
+
+    // over the road: the side fades behind the words (desktop), the honest caption at the start,
+    // and at 01 · Add the crimson line running out of the road into the app's own line
+    if (!mobile) {
+      let l = 0, r = 0;
+      for (const st of stops) { if (st.left) l = Math.max(l, st.vis); else r = Math.max(r, st.vis); }
+      if (sideL) sideL.style.opacity = (skipping ? 0 : l).toFixed(3);
+      if (sideR) sideR.style.opacity = (skipping ? 0 : r).toFixed(3);
+    }
+    if (caption) caption.style.opacity = (skipping ? 0 : 1 - smooth(0, 0.03, carT)).toFixed(3);
+    const rec = stops.find((st) => st.id === 'record');
+    if (thread && rec && appImg && rec.vis > 0.02 && !skipping) {
+      const r = appImg.getBoundingClientRect();
+      const bx = r.left + (48 / 390) * r.width, by = r.top + 1;
+      let ax = 0, ay = 0;
+      if (mobile) {
+        for (let u = Math.max(0, carT - 2 / LENGTH); u > 0; u -= 0.001) {
+          tmp.copy(frameAt(u, fLine).pos).project(cam);
+          ax = (tmp.x * 0.5 + 0.5) * W; ay = (-tmp.y * 0.5 + 0.5) * H;
+          if (ay >= (rec.wordsTop ?? H) - 40 || ax < 0 || ax > W) break;
+        }
+        ax = clamp(ax, 0, W); ay = Math.min(ay, by - 24);
+        const my = (ay + by) / 2;
+        thread.setAttribute('d', `M${ax.toFixed(1)} ${ay.toFixed(1)} C${ax.toFixed(1)} ${my.toFixed(1)} ${bx.toFixed(1)} ${my.toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`);
+      } else {
+        tmp.copy(frameAt(Math.max(0, carT - 5 / LENGTH), fLine).pos).project(cam);
+        ax = (tmp.x * 0.5 + 0.5) * W; ay = (-tmp.y * 0.5 + 0.5) * H;
+        const drop = Math.max(60, (by - ay) * 0.6);
+        thread.setAttribute('d', `M${ax.toFixed(1)} ${ay.toFixed(1)} C${ax.toFixed(1)} ${(ay + drop).toFixed(1)} ${bx.toFixed(1)} ${(by - drop).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}`);
+      }
+      thread.style.strokeDashoffset = (1 - clamp((rec.vis - 0.35) / 0.65, 0, 1)).toFixed(3);
+      thread.style.opacity = rec.vis.toFixed(3);
+    } else if (thread) thread.style.opacity = '0';
 
     // Draw only when something on screen changed. A parked car with nothing moving costs no GPU
     // time, which also keeps phones cool (a hot phone slows itself down).

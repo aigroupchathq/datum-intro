@@ -20,7 +20,7 @@
 <meta property="og:image" content="https://datumatelier.uk/assets/hero/og-datum-1200x630.jpg">
 <meta property="og:locale" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="/fonts/Archivo-Var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Archivo-wdth-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/Inter-Var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/site.css">
 <script type="application/ld+json">
@@ -63,19 +63,22 @@
   <div class="grain"></div>
   <div class="vignette"></div>
 </div>
+<div class="rd-side l" aria-hidden="true"></div><div class="rd-side r" aria-hidden="true"></div>
+<svg class="rd-thread" aria-hidden="true"><path pathLength="1"/></svg>
+<p class="rd-caption" aria-hidden="true">Illustration · not a real car</p>
 
 <div class="ignition" id="ignition" aria-hidden="true"><span>Turning the key</span><i></i></div>
 
 <!-- The route: a small map of the stops. Real links, so it works by keyboard too. -->
 <nav class="route" aria-label="The route">
   <a href="#stop-garage" data-i="0"><i></i><span>Start</span></a>
-  <a href="#stop-record" data-i="1"><i></i><span>The record</span></a>
-  <a href="#stop-junction" data-i="2"><i></i><span>Who it is for</span></a>
-  <a href="#stop-roadworks" data-i="3"><i></i><span>Where Datum stands</span></a>
-  <a href="#stop-layby" data-i="4"><i></i><span>If Datum stops</span></a>
-  <a href="#stop-rev" data-i="5"><i></i><span>Hold REV</span></a>
-  <a href="#stop-atelier" data-i="6"><i></i><span>Who is behind it</span></a>
-  <a href="#stop-gate" data-i="7"><i></i><span>Invitations</span></a>
+  <a href="#stop-record" data-i="1"><i></i><span>Add</span></a>
+  <a href="#stop-junction" data-i="2"><i></i><span>Choose</span></a>
+  <a href="#stop-roadworks" data-i="3"><i></i><span>Where it stands</span></a>
+  <a href="#stop-layby" data-i="4"><i></i><span>Yours</span></a>
+  <a href="#stop-rev" data-i="5"><i></i><span>A pause</span></a>
+  <a href="#stop-atelier" data-i="6"><i></i><span>Who’s behind it</span></a>
+  <a href="#stop-gate" data-i="7"><i></i><span>Hand it on</span></a>
 </nav>
 <!-- Skip: the car drives on to the gate, then the whole site opens on one page (/overview.html).
      Take the drive: back to the road, at the section being read. -->
@@ -90,7 +93,6 @@
   </svg>
   <span>Skip the drive</span>
 </a>
-<p class="scroll-hint" aria-hidden="true"><span>Scroll to drive</span><i></i></p>
 
 <main id="main" tabindex="-1">
 <!-- In the whole-page view: at the top of the page (in the margin on wide screens), covering nothing -->
@@ -109,121 +111,91 @@
   <span>Take the drive</span>
 </button>
 
-<section class="stop" id="stop-garage" data-t="0.0" data-side="left" data-cam="garage">
-  <div class="card hero-card">
-    <span class="label">Datum Atelier</span>
-    <h1>Ownership fades.<br><span class="c">Custodianship holds.</span></h1>
-    <p class="value">A record that tells you what's there, and what isn't.</p>
-    <p class="lede">Datum, now in development, keeps a car's work, evidence and people together through every change of keeper.</p>
-    <div class="cta"><a class="btn primary" href="/invite.html">Request an invitation</a><a class="btn ghost" href="/record.html">See a specimen record</a></div>
-    <button class="js-film film-play" type="button"><span class="play" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg></span><span>Watch the film</span><span class="dur">0:13</span></button>
+<section class="stop" id="stop-garage" data-t="0.0" data-side="left">
+  <div class="card rd rd-opening">
+    <p class="rd-plate"><span class="rd-rule"></span>A car record · in development</p>
+    <h1 class="rd-h rd-hero"><span>Keep your car’s history.</span> <span>Choose what passes on.</span></h1>
+    <p class="rd-line">Services, mileage and drives, in one record on your phone.</p>
+    <div class="rd-acts"><a class="rd-btn" href="/record.html">Explore a sample record</a></div>
+    <p class="rd-cue" aria-hidden="true">Scroll to drive ↓</p>
   </div>
 </section>
 
-<section class="stop" id="stop-record" data-t="0.17" data-side="right" data-cam="near">
-  <div class="card wide">
-    <span class="label">Mile 64,210 · The record</span>
-    <div class="still" role="img" aria-label="Illustration: a faded handwritten service book page, a black and white photograph of an old car, and a crisp Datum record entry for the same timing belt job, signed at the ramp and kept with the car. Marked illustrative specimen.">
-      <div class="still-top">
-        <div class="paper" aria-hidden="true">
-          <div class="ph"><span>Service record</span><span>1991 coupé</span></div>
-          <div class="hw">
-            <span class="f1">12.4.96 &nbsp;Oil + filter</span>
-            <span class="f1">3.3.99 &nbsp;Clutch, Le Mans trip</span>
-            <span class="f2">11.03 &nbsp;Brakes all round</span>
-            <span class="f3">Timing belt + pump, 64,2</span>
-            <span class="f4">receipt in glovebox?</span>
-          </div>
-          <span class="stamp">ILLUSTRATIVE SPECIMEN</span>
-        </div>
-        <div class="print" aria-hidden="true"><img src="/assets/hero/acquire_480.webp" alt="" width="480" height="321" loading="lazy"></div>
-      </div>
-      <div class="entry" aria-hidden="true">
-        <div class="eh"><span>Entry 14</span><span>Signed at the ramp</span></div>
-        <p class="et">Timing belt and water pump</p>
-        <div class="odo" id="odo"><i class="lz">0</i><i>6</i><i>4</i><i>2</i><i>1</i><i class="last">0</i><b>miles</b></div>
-        <dl>
-          <div class="erow"><dt>Evidence</dt><dd>Invoice, four ramp photos<br><span class="grade">Supported by evidence</span></dd></div>
-          <div class="erow"><dt>Keeper</dt><dd class="keeper-note">Done before the coast run. Worth it.</dd></div>
-        </dl>
-      </div>
-    </div>
-    <p class="still-cap">The ink fades. The record holds. Illustrative specimen: the car, people and entries are imagined. Photograph: Egor Vikhrev, Unsplash.</p>
+<section class="stop" id="stop-record" data-t="0.17" data-side="right">
+  <div class="card rd">
+    <figure class="rd-app"><img src="/assets/app/app-timeline-rows.png" alt="The car’s timeline in the app: a major service at 64,210 miles, then an annual service at 62,905 miles." width="390" height="145" loading="lazy"><figcaption>The app in development · fictional car</figcaption></figure>
+    <p class="rd-plate"><span class="rd-n">01</span>Add</p>
+    <h2 class="rd-h"><span>Log it once.</span> <span>Find it by the mile.</span></h2>
+    <details class="rd-details"><summary>Details</summary><p>Every entry sits on the car’s line, in mileage order: services, mileage readings and drives. You add them; Datum doesn’t check what keepers type.</p></details>
   </div>
 </section>
 
 <section class="stop" id="stop-junction" data-t="0.34" data-side="left">
-  <div class="card wide">
-    <span class="label">Who it is for</span>
-    <h2>Everyone in a car's life has a reason to keep the record.</h2>
-    <div class="doors">
-      <a class="door" href="/keepers.html"><span class="who">Keepers and collectors</span><h3>Keep the story your car has earned.</h3><p>Every service, receipt and drive, with its evidence beside it and the gaps in plain sight.</p><span class="go">For keepers</span></a>
-      <a class="door" href="/workshops.html"><span class="who">Workshops and technicians</span><h3>Your work, signed and kept with the car.</h3><p>Designed to log a job at the ramp from the invoice you already send. No new software.</p><span class="go">For workshops</span></a>
-      <a class="door" href="/buyers.html"><span class="who">The next keeper</span><h3>Know what you're buying, and what's missing.</h3><p>See how each entry is supported before you hand over the money.</p><span class="go">What a buyer sees</span></a>
-      <a class="door" href="/partners.html"><span class="who">Clubs, industry and press</span><h3>Your certificates count as evidence.</h3><p>Registers, heritage certificates and specialists are recognised in the record, never replaced.</p><span class="go">Partners and press</span></a>
+  <div class="card rd">
+    <p class="rd-plate"><span class="rd-n">02</span>Choose</p>
+    <h2 class="rd-h">You choose what goes.</h2>
+    <div class="rd-ways">
+      <div><h3><i></i>With the car</h3><ul><li>Mileage readings</li><li>Services you tick</li><li>Descriptions, if you choose</li></ul></div>
+      <div><h3><i class="o"></i>With you</h3><ul><li>Private notes</li><li>Receipts and photos</li><li>What you paid</li></ul></div>
     </div>
+    <details class="rd-details"><summary>Details</summary><p>Drives and MOTs can be unticked too. Reports stay with you unless you leave them with the car. Only the buyer you name can accept, with a passcode. It doesn’t change the V5C.</p></details>
   </div>
 </section>
 
 <section class="stop" id="stop-roadworks" data-t="0.5" data-side="right">
-  <div class="card">
-    <span class="label">Where Datum stands</span>
-    <h2>Every claim on this site is marked, like an entry in the record.</h2>
-    <div class="states">
-      <div class="state"><span class="tag live">Live</span><ul><li>This site</li><li>The specimen record</li></ul></div>
-      <div class="state"><span class="tag">In development</span><ul><li>The record and its evidence grades</li><li>Handover to the next keeper</li></ul></div>
-      <div class="state"><span class="tag">Planned</span><ul><li>Entries signed at the ramp</li><li>Independent corroboration</li></ul></div>
-    </div>
+  <div class="card rd">
+    <p class="rd-plate"><span class="rd-n">03</span>Where it stands</p>
+    <h2 class="rd-h">Where Datum stands.</h2>
+    <dl class="rd-status">
+      <div><dt>Live</dt><dd>This website and the sample record</dd></div>
+      <div><dt>In development</dt><dd>The app, and choosing what goes</dd></div>
+      <div><dt>Planned</dt><dd>Workshops adding entries</dd></div>
+    </dl>
+    <details class="rd-details"><summary>Details</summary><p>In development: the app, with your car, its line, services, readings and drives; choosing what goes at handover; downloading your data. Planned: workshops adding entries, which is built but switched off.</p></details>
   </div>
 </section>
 
 <section class="stop" id="stop-layby" data-t="0.635" data-side="left">
-  <div class="card">
-    <span class="label">If Datum stops</span>
-    <h2>Your record should outlive us.</h2>
-    <p class="lede sm">Owner apps and connected-car services have closed before and taken their records with them. Datum is designed so that cannot happen to yours.</p>
-    <div class="trio">
-      <div><h3>Export everything</h3><p>A readable PDF and an open data file, with every entry, document and photograph.</p><span class="tag">Planned</span></div>
-      <div><h3>A copy on your device</h3><p>The record opens without our servers, so it keeps working if we do not.</p><span class="tag">Planned</span></div>
-      <div><h3>Fair notice</h3><p>If the service ever closes, you would be told well in advance, with time to take your record with you.</p><span class="tag">Planned</span></div>
-    </div>
+  <div class="card rd">
+    <p class="rd-plate"><span class="rd-n">04</span>Yours</p>
+    <h2 class="rd-h">What stays yours.</h2>
+    <p class="rd-line">Notes, receipts, photos and what you paid never pass on.</p>
+    <div class="rd-figure"><b>800<small>m</small></b><span>left off each end of a route you share</span></div>
+    <details class="rd-details"><summary>Details</summary><p>That reduces what a route shows about where you live; it can’t hide everything. You can download your data at any time, as one file.</p></details>
   </div>
 </section>
 
-<section class="stop" id="stop-rev" data-t="0.765" data-side="right" data-cam="close">
-  <div class="card">
-    <span class="label">An interlude</span>
-    <h2>Hold REV.</h2>
-    <p class="lede sm">The needle answers and settles on its own. The odometer counts your time on this page, on this device only.</p>
+<section class="stop" id="stop-rev" data-t="0.765" data-side="right">
+  <div class="card rd">
+    <p class="rd-plate"><span class="rd-n">05</span>A pause</p>
+    <h2 class="rd-h">Hold REV.</h2>
+    <p class="rd-line">Nothing to learn here, just the needle.</p>
     <div class="instrument" id="instrument">
       <div class="instrument-stage">
         <div class="instrument-dial"><canvas id="instrument-canvas" role="img" aria-label="Datum rev counter with an odometer counting time spent on this page"></canvas></div>
-        <button type="button" class="instrument-rev" id="instrument-rev" aria-label="Hold to rev the engine">REV</button>
+        <button type="button" class="instrument-rev" id="instrument-rev" aria-label="Hold to rev the engine">Hold REV</button>
       </div>
     </div>
   </div>
 </section>
 
 <section class="stop" id="stop-atelier" data-t="0.885" data-side="left">
-  <div class="card wide">
-    <span class="label">Who is behind Datum</span>
-    <h2>Built with passion, by car people, for car people.</h2>
-    <p class="lede sm">For everyone who sees a car as more than a machine: the early mornings, the long drives, the hands that kept it going, and the stories it carries from one keeper to the next.</p>
-    <div class="trio">
-      <div><h3>Who</h3><p>Datum Atelier is an independent project run by Vaishnav Deshmukh. It is a trading name, not a limited company.</p></div>
-      <div><h3>How Datum will earn</h3><p>Free while in development. Pricing will be published before anyone pays.</p></div>
-      <div><h3>What we will not do</h3><p>No adverts, no insurance upsell, and your data is not sold.</p></div>
-    </div>
-    <p class="signoff">Every car has a story worth keeping.<br>Thank you for keeping yours.<span>VD</span></p>
+  <div class="card rd">
+    <p class="rd-plate"><span class="rd-n">06</span>Who’s behind it</p>
+    <h2 class="rd-h">Who’s behind Datum.</h2>
+    <p class="rd-line">Run by Vaishnav Deshmukh, and free while in development.</p>
+    <ul class="rd-nots"><li>No adverts</li><li>No paid placement</li><li>No insurance commission</li><li>Your data isn’t sold</li></ul>
+    <details class="rd-details"><summary>Details</summary><p>Datum Atelier is an independent project and a trading name, not a limited company. Pricing will be published before anyone pays.</p></details>
   </div>
 </section>
 
-<section class="stop last" id="stop-gate" data-t="1.0" data-side="left" data-cam="gate">
-  <div class="card">
-    <span class="label">Invitations</span>
-    <h2>We invite keepers and workshops in small groups, so we can talk to every one.</h2>
-    <div class="cta"><a class="btn primary" href="/invite.html">Request an invitation</a></div>
-    <p class="note">Emails only if you ask for them.</p>
+<section class="stop last" id="stop-gate" data-t="1.0" data-side="left">
+  <div class="card rd">
+    <p class="rd-plate"><span class="rd-n">07</span>Hand it on</p>
+    <h2 class="rd-h"><span>The car goes on.</span> <span>Its record goes with it.</span></h2>
+    <p class="rd-line">Marked “From the previous keeper”, entry by entry.</p>
+    <div class="rd-acts"><a class="rd-btn" href="/record.html">Explore the sample record</a><a class="rd-link" href="/invite.html">Request an invitation</a></div>
+    <p class="rd-note">The form isn’t open yet.</p>
   </div>
 </section>
 
@@ -233,10 +205,11 @@
   <div>
     <a class="brand" href="/">DATUM <small>ATELIER</small></a>
     <p style="margin-top:10px">An independent project in development. Free while in development; pricing will be published before anyone pays.</p>
-    <p class="note">Datum is not a vehicle ownership registry, a government database or an inspection authority. Examples on this site are illustrative.</p>
+    <p class="note">Datum is not a vehicle ownership registry, a government database or an inspection authority. Examples on this site are illustrative. The 3D road is an illustration, not a real car.</p>
   </div>
   <div>
-    <nav class="foot-links" aria-label="Site information"><a href="/invite.html">Request an invitation</a><a href="/privacy.html">Privacy and site information</a><button class="js-film" type="button">Play the film</button></nav>
+    <nav class="foot-links" aria-label="Who it is for"><a href="/keepers.html">For keepers</a><a href="/workshops.html">For workshops</a><a href="/buyers.html">For buyers</a><a href="/partners.html">Clubs and press</a></nav>
+    <nav class="foot-links" aria-label="Site information" style="margin-top:8px"><a href="/invite.html">Request an invitation</a><a href="/privacy.html">Privacy and site information</a><button class="js-film" type="button">Play the film</button></nav>
     <p class="copy" style="margin-top:12px">Copyright &copy; 2026 Datum Atelier</p>
   </div>
 </div></footer>
