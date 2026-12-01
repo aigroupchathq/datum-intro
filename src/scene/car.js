@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { solid, fill, inkLines, CRIMSON } from './ink.js';
 
 /* A stylised early-90s coupé, made from a single side profile.
@@ -77,18 +78,18 @@ export function buildCar({ model = null, modelYaw = 0 } = {}) {
   const sunInk = inkLines(new THREE.PlaneGeometry(0.72, 0.52), { angle: 1, fine: true });
   sunInk.rotation.copy(sun.rotation); sunInk.position.copy(sun.position).setY(1.376); coded.add(sunInk);
   // rear-window louvres, the period detail you see from behind
+  // (merged into one mesh: one draw call, not six)
+  const slats = [];
   for (let i = 0; i < 6; i++) {
     const t = (i + 0.5) / 6, z = THREE.MathUtils.lerp(-1.08, -1.6, t), y = THREE.MathUtils.lerp(1.31, 0.95, t);
-    const slat = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.025, 0.05), new THREE.MeshLambertMaterial({ color: '#16161a' }));
-    slat.position.set(0, y + 0.02, z); slat.rotation.x = 0.55; coded.add(slat);
+    slats.push(new THREE.BoxGeometry(1.16, 0.025, 0.05).applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(0, y + 0.02, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.55, 0, 0)), new THREE.Vector3(1, 1, 1))));
   }
+  coded.add(new THREE.Mesh(mergeGeometries(slats), new THREE.MeshLambertMaterial({ color: '#16161a' })));
   // door shut lines and sills
-  const line = new THREE.MeshBasicMaterial({ color: '#2a0508' });
+  const shuts = [];
+  for (const sx of [-1, 1]) for (const [z, h] of [[0.62, 0.46], [-0.86, 0.5]]) shuts.push(new THREE.BoxGeometry(0.012, h, 0.02).translate(sx * 0.875, 0.34 + h / 2 + 0.04, z));
+  coded.add(new THREE.Mesh(mergeGeometries(shuts), new THREE.MeshBasicMaterial({ color: '#2a0508' })));
   for (const sx of [-1, 1]) {
-    for (const [z, h] of [[0.62, 0.46], [-0.86, 0.5]]) {
-      const shut = new THREE.Mesh(new THREE.BoxGeometry(0.012, h, 0.02), line);
-      shut.position.set(sx * 0.875, 0.34 + h / 2 + 0.04, z); coded.add(shut);
-    }
     const sill = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.07, 2.1), new THREE.MeshLambertMaterial({ color: '#141417' }));
     sill.position.set(sx * 0.86, 0.36, 0.02); coded.add(sill);
     // door mirrors on short stalks
@@ -136,17 +137,15 @@ export function buildCar({ model = null, modelYaw = 0 } = {}) {
   const tyreGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.25, 18); tyreGeo.rotateZ(Math.PI / 2);
   const rimGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.03, 18); rimGeo.rotateZ(Math.PI / 2);
   const spokeGeo = new THREE.BoxGeometry(0.02, 0.2, 0.045);
-  const tyreMat = fill('#0a0a0b'), rimMat = new THREE.MeshLambertMaterial({ color: '#4a4b52' });
+  const tyreMat = fill('#0a0a0b'), rimMat = new THREE.MeshLambertMaterial({ color: '#4a4b52' }), spokeMat = new THREE.MeshBasicMaterial({ color: '#1c1c20' });
   for (const [x, z] of [[-0.86, 1.36], [0.86, 1.36], [-0.86, -1.32], [0.86, -1.32]]) {
     const w = new THREE.Group();
     w.add(solid(tyreGeo, null, { material: tyreMat, angle: 38, fine: true }));
     const out = Math.sign(x);
     const rim = solid(rimGeo, null, { material: rimMat, angle: 38, fine: true }); rim.position.x = out * 0.115; w.add(rim);
-    for (let k = 0; k < 5; k++) {
-      const sp = new THREE.Mesh(spokeGeo, new THREE.MeshBasicMaterial({ color: '#1c1c20' }));
-      sp.geometry = spokeGeo; sp.position.set(out * 0.132, 0, 0);
-      const pivot = new THREE.Group(); pivot.rotation.x = (k / 5) * Math.PI * 2; sp.position.y = 0.1; pivot.add(sp); pivot.position.x = 0; w.add(pivot);
-    }
+    const spokes = [];
+    for (let k = 0; k < 5; k++) spokes.push(spokeGeo.clone().translate(out * 0.132, 0.1, 0).applyMatrix4(new THREE.Matrix4().makeRotationX((k / 5) * Math.PI * 2)));
+    w.add(new THREE.Mesh(mergeGeometries(spokes), spokeMat));   // five spokes, one draw call
     w.position.set(x, 0.34, z);
     car.add(w);
     wheels.push({ node: w, r: 0.34 });

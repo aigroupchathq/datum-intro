@@ -116,7 +116,9 @@ export function buildTrees(scene, { mobile, avoid = [] }) {
   trees.castShadow = true;
   scene.add(trees);
   const edgeGeo = mergeGeometries(edges);
-  scene.add(fatSegments(edgeGeo.attributes.position.array, inkMaterial({ opacity: .45, width: .7 })));
+  // phones: the trees are background, so their ink stays a thin line (much less for the graphics chip)
+  if (mobile) scene.add(new THREE.LineSegments(edgeGeo, new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: .5 })));
+  else scene.add(fatSegments(edgeGeo.attributes.position.array, inkMaterial({ opacity: .45, width: .7 })));
 }
 
 
@@ -196,7 +198,10 @@ export function buildWalls(scene, { mobile, avoid = [] }) {
     m.castShadow = true;
     scene.add(m);
   }
-  if (ink.length) scene.add(fatSegments(ink, inkMaterial({ opacity: .5, width: .7 })));
+  if (ink.length) {
+    if (mobile) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ink, 3)); scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: INK, transparent: true, opacity: .5 }))); }
+    else scene.add(fatSegments(ink, inkMaterial({ opacity: .5, width: .7 })));
+  }
   return { walls: runs.wall.length, hedges: runs.hedge.length };
 }
 

@@ -92,8 +92,12 @@ export async function start({ startAt = null } = {}) {
   renderer.setPixelRatio(pr);
   renderer.setClearColor(BG);
   // cast shadows from the sun, drawn as ink hatching by the land and road shaders
+  // Phones and small tablets get a lighter tier: a smaller, simpler shadow map, redrawn only when the view
+  // has moved on (the car keeps its soft contact shadow), and thin background ink. Desktop: the full set.
+  const LITE = matchMedia('(max-width: 1023px)').matches;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = !LITE;
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(BG, 50, 120);
   scene.add(new THREE.HemisphereLight('#c9c4b8', '#050505', 1.1));
@@ -101,7 +105,7 @@ export async function start({ startAt = null } = {}) {
   sun.position.set(-30, 50, -20);
   const sunDir = sun.position.clone().normalize();
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(LITE ? 1024 : 2048, LITE ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 1, far: 220 });
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; sun.shadow.radius = 2.5;
   scene.add(sun, sun.target);
@@ -138,8 +142,11 @@ export async function start({ startAt = null } = {}) {
     if (o.material.isShaderMaterial && o.material.lights) o.receiveShadow = true;
   });
   // upright signs turn to face the camera; the keeper-change mark fills in at the gate
+  if (LITE) car.group.traverse((o) => { o.castShadow = false; });   // phones: the shadow map holds still scenery only
+  // upright signs turn to face the camera; their parents never move, so their rotation is worked out once
   const upright = [];
-  scene.traverse((o) => { if (o.userData.upright) upright.push(o); });
+  scene.updateMatrixWorld(true);
+  scene.traverse((o) => { if (o.userData.upright) { upright.push(o); o.userData.pInv = o.parent.getWorldQuaternion(new THREE.Quaternion()).invert(); } });
   if (props.keeperMark) props.keeperMark.scale.setScalar(0.001);
   // no centre dashes through the painted roadworks words
   const works = stops.find((s) => s.id === 'roadworks');
@@ -301,12 +308,20 @@ export async function start({ startAt = null } = {}) {
   const fAhead = {}, fLine = {}, pq = new THREE.Quaternion(), carBox = new THREE.Box3();
   let lastCamT = -1;
   // where the car's body is on screen, as a rectangle (for the framing guard and the checks)
+  let carBoxFor = null, shadowKey = null;
   function carRect() {
-    car.group.updateMatrixWorld(true);
-    carBox.setFromObject(car.group.children[0]);
+    // the body's box in the car's own space, measured once (and again if a modelled car replaces it)
+    if (carBoxFor !== (car.group.userData.model || 'coded')) {
+      const p0 = car.group.position.clone(), r0 = car.group.rotation.y;
+      car.group.position.set(0, 0, 0); car.group.rotation.y = 0; car.group.updateMatrixWorld(true);
+      carBox.setFromObject(car.group.children[0]);
+      car.group.position.copy(p0); car.group.rotation.y = r0;
+      carBoxFor = car.group.userData.model || 'coded';
+    }
+    car.group.updateMatrixWorld(false);
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const x of [carBox.min.x, carBox.max.x]) for (const y of [carBox.min.y, carBox.max.y]) for (const z of [carBox.min.z, carBox.max.z]) {
-      tmp.set(x, y, z).project(cam);
+      tmp.set(x, y, z).applyMatrix4(car.group.matrixWorld).project(cam);
       const sx = (tmp.x * 0.5 + 0.5) * lastW, sy = (-tmp.y * 0.5 + 0.5) * lastH;
       x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
     }
@@ -346,7 +361,7 @@ export async function start({ startAt = null } = {}) {
   //   restores full pace, the GPU was the limit and the lower step stays; if not, it was a cap, so
   //   full quality comes back and the cap becomes the pace to judge against.
   // - Four quick windows in a row (and not just after a step down): one step up, to the screen's density.
-  const gov = { d: [], pace: 1000 / 60, slow: 0, half: 0, quick: 0, upAfter: 0, probe: null, since: 0 };
+  const gov = { d: [], pace: 1000 / 60, slow: 0, half: 0, quick: 0, upAfter: 0, probe: null, since: 0, floor: 0 };
   const setPR = (v) => { if (v === pr) return; pr = v; renderer.setPixelRatio(pr); renderer.setSize(lastW, lastH, false); setInkResolution(lastW, lastH, pr); needRender = true; };
   function govern(delta, now) {
     if (!gov.since) gov.since = now + 4000;                    // let the start settle first
@@ -364,6 +379,15 @@ export async function start({ startAt = null } = {}) {
       if (!quick) { setPR(gov.probe.from); gov.pace = med; }     // no faster at lower quality: a cap
       else gov.upAfter = now + 12000;                           // faster: the GPU was the limit
       gov.probe = null; gov.slow = gov.quick = 0;
+      return;
+    }
+    // already at the lowest resolution and still slow: switch the shadows off (a one-off, last step)
+    if (med > Math.max(gov.pace * 1.35, 20) && pr <= minPR && renderer.shadowMap.enabled) {
+      if (++gov.floor >= 3) {
+        renderer.shadowMap.enabled = false;
+        scene.traverse((o) => { if (o.material?.lights) o.material.needsUpdate = true; });
+        gov.floor = 0; needRender = true;
+      }
       return;
     }
     if (med > Math.max(gov.pace * 1.35, 20) && pr > minPR) {
@@ -651,9 +675,16 @@ export async function start({ startAt = null } = {}) {
     const camAway = false;
     scene.fog.near = shared.uFogNear.value = shot.dist + 16;
     scene.fog.far = shared.uFogFar.value = shot.dist + 70;
-    sun.target.position.copy(camLook); sun.position.copy(camLook).addScaledVector(sunDir, 110);
-    scene.updateMatrixWorld();
-    for (const o of upright) { o.parent.getWorldQuaternion(pq); o.quaternion.copy(pq.invert().multiply(cam.quaternion)); }
+    if (LITE) {
+      // phones: the shadow box moves in 12 m steps, and the map is redrawn only when it does
+      const sx = Math.round(camLook.x / 12) * 12, sz = Math.round(camLook.z / 12) * 12;
+      if (`${sx},${sz}` !== shadowKey) {
+        shadowKey = `${sx},${sz}`;
+        sun.target.position.set(sx, camLook.y, sz); sun.position.copy(sun.target.position).addScaledVector(sunDir, 110);
+        renderer.shadowMap.needsUpdate = true; needRender = true;
+      }
+    } else { sun.target.position.copy(camLook); sun.position.copy(camLook).addScaledVector(sunDir, 110); }
+    for (const o of upright) o.quaternion.copy(o.userData.pInv).multiply(cam.quaternion);
     if (props.keeperMark) props.keeperMark.scale.setScalar(Math.max(0.001, 1 - Math.pow(1 - smooth(0.975, 1, carT), 3)));
     shared.uTime.value = time / 1000;
 
