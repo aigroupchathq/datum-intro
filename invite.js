@@ -113,7 +113,7 @@
       .then(function (res) {
         if (res.ok) {
           form.reset();
-          say('Thank you. Your request is in. We will write when there is a place for you to try Datum.', true);
+          say('Thank you. Your request is in. We will write when there is a place for you to try Datum Atelier.', true);
         } else {
           say(MESSAGES[res.error] || 'That did not send. Please try again in a moment.', true);
         }
