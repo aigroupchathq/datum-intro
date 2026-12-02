@@ -1,5 +1,6 @@
 // The real home page (index.html), measured at each stop: drive there by the route, let the car park,
-// then check the words fit, the targets are 44px, each heading sentence takes one line, and the car's body
+// then check the words fit, the targets are 44px, each heading sentence takes at most two lines (the full name,
+// Datum Atelier, makes two headings wrap on phones), and the car's body
 // is wholly on screen and never under the words. Usage: BASE=http://127.0.0.1:5173 node fit-home.cjs <out> '<sizes>'
 const { chromium } = require('playwright');
 const [, , OUT, SIZES] = process.argv;
@@ -38,7 +39,7 @@ const BASE = process.env.BASE || 'http://127.0.0.1:5173';
         const pad = 4, under = !(car.x1 < words.x0 - pad || car.x0 > words.x1 + pad || car.y1 < words.y0 - pad || car.y0 > words.y1 + pad);
         return { vis: +vis.toFixed(2), clear: words.y0 > route.bottom + 4, sideways: document.scrollingElement.scrollWidth > innerWidth, out, small, lines, spans, carOnScreen: onScreen, carUnderWords: under, car: [car.x0, car.y0, car.x1, car.y1].map(Math.round), words: [words.x0, words.y0, words.x1, words.y1].map(Math.round) };
       }, i);
-      const ok = r.vis > 0.95 && r.clear && !r.sideways && !r.out.length && !r.small.length && r.lines === r.spans && r.carOnScreen && !r.carUnderWords;
+      const ok = r.vis > 0.95 && r.clear && !r.sideways && !r.out.length && !r.small.length && r.lines <= r.spans * 2 && r.carOnScreen && !r.carUnderWords;
       total++; if (!ok) fails++;
       console.log(ok ? 'ok  ' : 'FAIL', `${w}x${h}`, i, ok ? '' : JSON.stringify(r));
       if (OUT) await p.screenshot({ path: `${OUT}/home-${w}x${h}-s${i}.png` });
