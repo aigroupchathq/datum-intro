@@ -91,7 +91,7 @@ def footer(film=False):
   <div>
     <a class="brand" href="/">DATUM <small>ATELIER</small></a>
     <p style="margin-top:10px">An independent project in development. Free while in development; pricing will be published before anyone pays.</p>
-    <p class="note">Datum is not a vehicle ownership registry, a government database or an inspection authority. Examples on this site are illustrative.</p>
+    <p class="note">Datum Atelier is not a vehicle ownership registry, a government database or an inspection authority. Examples on this site are illustrative.</p>
   </div>
   <div>
     <nav class="foot-links" aria-label="Site information"><a href="/invite.html">Request an invitation</a><a href="/privacy.html">Privacy and site information</a>{film_link}</nav>
@@ -127,7 +127,7 @@ def row(title, body, state):
 
 
 STILL = """<div>
-  <div class="still" role="img" aria-label="Illustration: a faded handwritten service book page, a black and white photograph of an old car, and a crisp Datum record entry for the same timing belt job, signed at the ramp and kept with the car. Marked illustrative specimen.">
+  <div class="still" role="img" aria-label="Illustration: a faded handwritten service book page, a black and white photograph of an old car, and a crisp Datum Atelier record entry for the same timing belt job, signed at the ramp and kept with the car. Marked illustrative specimen.">
     <div class="still-top">
       <div class="paper" aria-hidden="true">
         <div class="ph"><span>Service record</span><span>1991 coupé</span></div>
@@ -155,7 +155,7 @@ STILL = """<div>
   <p class="still-cap">The ink fades. The record holds. Illustrative specimen: the car, people and entries are imagined. Photograph: Egor Vikhrev, Unsplash.</p>
 </div>"""
 
-SPLASH = """<div class="film" id="film" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="A twelve second film. A car's service history fades on paper as its keepers change, then holds on one Datum record. Illustrative.">
+SPLASH = """<div class="film" id="film" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="A twelve second film. A car's service history fades on paper as its keepers change, then holds on one Datum Atelier record. Illustrative.">
   <div class="film-stage" id="film-stage"></div>
   <button class="film-skip" id="film-skip" type="button">Skip film <span aria-hidden="true">Esc</span></button>
 </div>
@@ -183,7 +183,7 @@ home += sec(f"""<div class="hero-grid">
   <div>
     <h1>Ownership fades.<br><span class="c">Custodianship holds.</span></h1>
     <p class="value">A record that tells you what's there, and what isn't.</p>
-    <p class="lede">Datum, now in development, keeps a car's work, evidence and people together through every change of keeper.</p>
+    <p class="lede">Datum Atelier, now in development, keeps a car's work, evidence and people together through every change of keeper.</p>
     {cta("/invite.html", "Request an invitation", "/record.html", "See a specimen record")}
     <button class="js-film film-play" type="button"><span class="play" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg></span><span>Watch the film</span><span class="dur">0:13</span></button>
   </div>
@@ -197,16 +197,16 @@ home += sec("""<span class="label">Who it is for</span>
   <a class="door" href="/buyers.html"><span class="who">The next keeper</span><h3>Know what you're buying, and what's missing.</h3><p>See how each entry is supported before you hand over the money.</p><span class="go">What a buyer sees</span></a>
   <a class="door" href="/partners.html"><span class="who">Clubs, industry and press</span><h3>Your certificates count as evidence.</h3><p>Registers, heritage certificates and specialists are recognised in the record, never replaced.</p><span class="go">Partners and press</span></a>
 </div>""")
-home += sec(f"""<span class="label">Where Datum stands</span>
+home += sec(f"""<span class="label">Where Datum Atelier stands</span>
 <h2>Every claim on this site is marked, like an entry in the record.</h2>
 <div class="cols c3">
   <div class="state">{tag("Live")}<ul><li>This site</li><li>The specimen record</li></ul></div>
   <div class="state">{tag("In development")}<ul><li>The record and its evidence grades</li><li>Handover to the next keeper</li></ul></div>
   <div class="state">{tag("Planned")}<ul><li>Entries signed at the ramp</li><li>Independent corroboration</li></ul></div>
 </div>""", mark="keeper")
-home += sec(f"""<span class="label">If Datum stops</span>
+home += sec(f"""<span class="label">If Datum Atelier stops</span>
 <h2>Your record should outlive us.</h2>
-<p class="lede sm">Owner apps and connected-car services have closed before and taken their records with them. Datum is designed so that cannot happen to yours.</p>
+<p class="lede sm">Owner apps and connected-car services have closed before and taken their records with them. Datum Atelier is designed so that cannot happen to yours.</p>
 <div class="cols c3">
   <div><h3>Export everything</h3><p>A readable PDF and an open data file, with every entry, document and photograph.</p>{tag("Planned")}</div>
   <div><h3>A copy on your device</h3><p>The record opens without our servers, so it keeps working if we do not.</p>{tag("Planned")}</div>
@@ -217,16 +217,16 @@ home += sec("""<span class="label">An interlude</span>
 <p class="lede sm">The needle answers and settles on its own. The odometer counts your time on this page, on this device only.</p>
 <div class="instrument" id="instrument">
   <div class="instrument-stage">
-    <div class="instrument-dial"><canvas id="instrument-canvas" role="img" aria-label="Datum rev counter with an odometer counting time spent on this page"></canvas></div>
+    <div class="instrument-dial"><canvas id="instrument-canvas" role="img" aria-label="Datum Atelier rev counter with an odometer counting time spent on this page"></canvas></div>
     <button type="button" class="instrument-rev" id="instrument-rev" aria-label="Hold to rev the engine">REV</button>
   </div>
 </div>""")
-home += sec(f"""<span class="label">Who is behind Datum</span>
+home += sec(f"""<span class="label">Who is behind Datum Atelier</span>
 <h2>Built with passion, by car people, for car people.</h2>
 <p class="lede sm">For everyone who sees a car as more than a machine: the early mornings, the long drives, the hands that kept it going, and the stories it carries from one keeper to the next.</p>
 <div class="cols c3">
   <div><h3>Who</h3><p>Datum Atelier is an independent project run by {OPERATOR}. It is a trading name, not a limited company.</p></div>
-  <div><h3>How Datum will earn</h3><p>Free while in development. Pricing will be published before anyone pays.</p></div>
+  <div><h3>How Datum Atelier will earn</h3><p>Free while in development. Pricing will be published before anyone pays.</p></div>
   <div><h3>What we will not do</h3><p>No adverts, no insurance upsell, and your data is not sold.</p></div>
 </div>
 <p class="signoff">Every car has a story worth keeping.<br>Thank you for keeping yours.<span>VD</span></p>""")
@@ -349,12 +349,12 @@ workshops += footer() + end()
 
 # ---------------------------------------------------------------- buyers
 buyers = head("For buyers, Datum Atelier",
-              "Know what you're buying, and what's missing: a Datum record shows how each entry is supported and where the history has gaps.",
+              "Know what you're buying, and what's missing: a Datum Atelier record shows how each entry is supported and where the history has gaps.",
               "/buyers.html")
 buyers += header("buyers")
 buyers += sec(f"""<span class="label">For the next keeper</span>
 <h1>Know what you're buying, and what's missing.</h1>
-<p class="lede">When a car comes with a Datum record, you see how each entry is supported before you hand over the money.</p>
+<p class="lede">When a car comes with a Datum Atelier record, you see how each entry is supported before you hand over the money.</p>
 {cta("/record.html", "See a specimen record")}""")
 buyers += sec(f"""<span class="label">What a buyer sees</span>
 <h2>The whole history, graded honestly.</h2>
@@ -365,7 +365,7 @@ buyers += sec(f"""<span class="label">What a buyer sees</span>
 </div>""")
 buyers += sec(f"""<span class="label">What a record cannot do</span>
 <h2>A good record is not an inspection.</h2>
-<p class="lede sm">A Datum record does not prove ownership, condition or that a mileage reading is true. Check the car's official history and have it inspected by someone you trust.</p>
+<p class="lede sm">A Datum Atelier record does not prove ownership, condition or that a mileage reading is true. Check the car's official history and have it inspected by someone you trust.</p>
 {cta("/invite.html?role=other", "Request an invitation", "/keepers.html", "For keepers")}""", cls="last")
 buyers += footer() + end()
 
@@ -376,12 +376,12 @@ partners = head("Partners and press, Datum Atelier",
 partners += header("partners")
 partners += sec(f"""<span class="label">Clubs, industry and press</span>
 <h1>Your certificates count as evidence.</h1>
-<p class="lede">Datum works alongside the people who already keep marque history. It recognises your records, and never replaces them.</p>
+<p class="lede">Datum Atelier works alongside the people who already keep marque history. It recognises your records, and never replaces them.</p>
 {cta("/invite.html?role=other", "Start a conversation")}""")
 partners += sec(f"""<span class="label">Who we want to talk to</span>
 <h2>Partners in the car's life.</h2>
 <div class="rows">
-  {row("Clubs, registers and heritage bodies", "Certificates and register entries can sit in the record as evidence, credited to you. Datum has no marketplace and does not compete for your members.", "Planned")}
+  {row("Clubs, registers and heritage bodies", "Certificates and register entries can sit in the record as evidence, credited to you. Datum Atelier has no marketplace and does not compete for your members.", "Planned")}
   {row("Insurers, valuers and auction houses", "Records shared only with the keeper's permission, in open formats you can read without an account.", "Planned")}
   {row("Garage software", "Connections to the systems workshops already use, so nobody types a job twice.", "Planned")}
 </div>""")
@@ -393,14 +393,14 @@ partners += sec(f"""<span class="label">Engineering directions</span>
   <div><h3>Vision intelligence</h3><p>Computer vision that understands the scene on the device, rather than streaming footage to a cloud.</p>{tag("Planned")}</div>
 </div>""")
 partners += sec(f"""<span class="label">Press and investors</span>
-<h2>Who is behind Datum.</h2>
+<h2>Who is behind Datum Atelier.</h2>
 <p class="lede sm">Datum Atelier is an independent project run by {OPERATOR}. Write to {EMAIL}.</p>
 {cta("/invite.html?role=other", "Start a conversation")}""", cls="last")
 partners += footer() + end()
 
 # ---------------------------------------------------------------- invite
 invite = head("Request an invitation, Datum Atelier",
-              "Request an invitation to try Datum. We invite keepers and workshops in small groups, so we can talk to every one.",
+              "Request an invitation to try Datum Atelier. We invite keepers and workshops in small groups, so we can talk to every one.",
               "/invite.html")
 invite += header("invite")
 invite += sec("""<span class="label">Invitation</span>
@@ -429,7 +429,7 @@ invite += sec("""<span class="label">Invitation</span>
       <label for="if-note">Your car, or your workshop <span class="opt">(optional)</span></label>
       <textarea id="if-note" name="note" maxlength="500" placeholder="A sentence is enough."></textarea>
     </div>
-    <label class="choice consent"><input type="checkbox" name="updates" id="if-updates"> Email me occasional news about Datum. Optional, and you can stop at any time.</label>
+    <label class="choice consent"><input type="checkbox" name="updates" id="if-updates"> Email me occasional news about Datum Atelier. Optional, and you can stop at any time.</label>
     <div class="hp" aria-hidden="true"><label for="if-company">Company</label><input id="if-company" name="company" type="text" tabindex="-1" autocomplete="off"></div>
     <div id="if-turnstile" class="turnstile-slot"></div>
     <button class="btn primary" type="submit">Preview response</button>
@@ -460,12 +460,12 @@ privacy += sec(f"""<span class="label">Site information</span>
 <p style="margin-top:10px">Once the form is switched on, this is exactly what happens to what you send.</p>
 <dl class="facts">
   <dt>What we keep</dt><dd>Your email address, the option that describes you (keeper, collector, workshop or something else), the note you write if any, and whether you asked for news by email, with the exact wording you agreed to and the date.</dd>
-  <dt>Why</dt><dd>To invite you to try Datum and talk to you about it. If, and only if, you tick the separate news box, to send occasional news about Datum.</dd>
+  <dt>Why</dt><dd>To invite you to try Datum Atelier and talk to you about it. If, and only if, you tick the separate news box, to send occasional news about Datum Atelier.</dd>
   <dt>Lawful basis</dt><dd>Your consent. You can withdraw it at any time by writing to {EMAIL}, and every news email will include a way to stop.</dd>
   <dt>Where it is kept</dt><dd>In a database run by Cloudflare, which acts on our instructions as our processor. Cloudflare may process data outside the UK under the safeguards in its data processing terms.</dd>
   <dt>Spam check</dt><dd>Cloudflare Turnstile checks that a person is using the form. It loads only on the invitation page and processes technical information about your browser for that purpose. See the <a href="https://www.cloudflare.com/turnstile-privacy-policy/">Turnstile privacy notice</a>.</dd>
   <dt>How long</dt><dd>Deleted automatically 24 months after you last sent the form, or sooner if you ask.</dd>
-  <dt>Who sees it</dt><dd>Only the person who runs Datum. It is not sold, published or shared.</dd>
+  <dt>Who sees it</dt><dd>Only the person who runs Datum Atelier. It is not sold, published or shared.</dd>
 </dl>
 <p style="margin-top:10px">Sending the form does not trigger an automatic email.</p>
 
