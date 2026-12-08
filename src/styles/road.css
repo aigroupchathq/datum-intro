@@ -113,6 +113,30 @@
   .drive .rd-caption{left:10px;top:calc(var(--top-h,108px) + 14px)}
   .route a{pointer-events:none}
 }
+/* Phones: one loud thing at a time. On the road the action is to scroll, so nothing on a card may
+   outshine its own heading: the way off the road at the start is a quiet link, the last card keeps one
+   clear button at its natural width beside the invitation link, and REV loses its frame. */
+@media (max-width:1023px){
+  .rd-acts{align-items:flex-start}
+  .rd-opening .rd-btn{min-height:44px;padding:0;background:none;color:var(--text);font:600 16px/1.25 var(--display);justify-content:flex-start;text-align:left;
+    text-decoration:underline;text-decoration-color:rgba(233,227,211,.45);text-decoration-thickness:1.5px;text-underline-offset:6px}
+  .rd-opening .rd-cue{text-align:left;margin-top:6px}
+  .stop.last .rd-acts{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 22px}
+  .stop.last .rd-btn{min-height:48px;padding:0 20px;background:none;color:var(--text);border:1px solid rgba(233,227,211,.42);font-size:16px}
+  .stop.last .rd-acts .rd-link{margin-top:0;min-height:48px}
+  .stop.last .rd-note{text-align:left;margin-top:4px}
+  .drive .card.rd .instrument{margin-top:16px;padding:0;background:none;border:0;border-radius:0}
+  .drive .card.rd .instrument-stage{align-items:flex-start}
+  .drive .card.rd .instrument-controls{width:min(100%,320px);gap:10px}
+  .drive .card.rd .instrument-rev{min-height:52px}
+  .drive .card.rd .instrument-sound{flex-basis:52px;min-height:52px}
+}
+/* the smallest phones: the illustration caption and the skip sign share one line under the route, so the
+   sign shows its drawing alone there (it is still read out as "Skip the drive") */
+@media (max-width:379px){
+  .drive .skip-drive{gap:0}
+  .drive .skip-drive span{max-width:0;opacity:0}
+}
 @media (max-width:359px){.rd-plate{letter-spacing:.1em;gap:8px}.rd-rule{width:18px}.rd-status div{grid-template-columns:112px 1fr}.rd-status dt{font-size:15px}.rd-figure b{font-size:48px}}
 
 /* Desktop: a column on the stop's side, over a fade from that edge (drive.js sets its opacity);
