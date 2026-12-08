@@ -78,7 +78,6 @@ footer{border-top:1px solid var(--rule)}
 
 /* with a specimen beside it */
 .sec-art{margin-top:48px}
-.sec-art .still-cap{margin:14px 0 0;max-width:420px}
 @media (min-width:960px){
   .spine>.sec.has-art:first-child{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);grid-template-rows:auto 1fr auto;column-gap:clamp(40px,6vw,96px);align-items:start}
   .spine>.sec.has-art:first-child>.sec-head{grid-column:1;grid-row:1}
@@ -86,19 +85,104 @@ footer{border-top:1px solid var(--rule)}
   .spine>.sec.has-art:first-child>.sec-art{grid-column:2;grid-row:1 / 3;align-self:center;margin-top:0}
   .spine>.sec.has-art:first-child>.sec-wide{grid-column:1 / -1;grid-row:3}
   .spine>.sec.has-art:first-child h1{font-size:clamp(2.6rem,5.6vw,5rem)}
-  .sec-art .still-cap{margin-left:auto}
 }
-/* the full service-book specimen (record) */
-.sec-art .still{max-width:460px}
-/* the entry signed at the ramp (workshops) */
-.specimen .entry{width:100%;max-width:440px;margin:0 0 0 auto;box-shadow:0 40px 80px -30px rgba(0,0,0,.95),0 0 0 1px rgba(233,227,211,.06);transform:rotate(-1.2deg)}
-/* the fading service book (keepers) */
-.specimen.paper-only{position:relative;padding:8px 0}
-.specimen.paper-only .paper{position:relative;left:auto;top:auto;width:min(100%,380px);height:auto;aspect-ratio:4/4.6;margin:0 0 0 auto;transform:rotate(-3.2deg);
-  box-shadow:0 40px 80px -30px rgba(0,0,0,.95)}
-@media (max-width:959px){.specimen .entry,.specimen.paper-only .paper{margin-right:auto}.sec-art .still-cap{margin-right:auto}}
-@media (max-width:959px){.specimen.paper-only .paper{width:min(86%,340px);aspect-ratio:4/3.7}}
-@media (min-width:960px){.specimen .entry{zoom:1.16}.specimen .entry .et{font-size:1.375rem}}
+/* ---------- the illustrative specimen: one job, told twice ----------
+   Left, a service book page: each keeper wrote in a different ink, and the line that matters
+   has faded, mileage and all; the record keeper's pen circles it. Right, the same job kept as a
+   Datum entry: straight, crisp, signed at the ramp, its evidence attached. Sizes are in em off a
+   font size set from the specimen's own width (cqw), so it holds together at any width. */
+.sp{--paper:#ECE6D8;--paper-edge:#D3C9B3;--ink-blue:#22325C;--ink-black:#2B2620;--graphite:#77726A;--rule-blue:rgba(112,140,176,.42);
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:480px;margin-left:auto;container-type:inline-size}
+.sp-cap{max-width:480px;margin:18px 0 0 auto;font:500 11px/1.5 var(--mono);letter-spacing:.04em;color:var(--muted)}
+.sp-cap .sp-hand{display:block;font:500 1.5rem/1.2 var(--hand);letter-spacing:0;color:var(--ink);text-align:right;padding-right:6px}
+@media (max-width:959px){.sp,.sp-cap{margin-left:auto;margin-right:auto}}
+
+/* the service book page */
+.sp-paper{position:relative;justify-self:start;width:86%;aspect-ratio:1/1.02;box-sizing:border-box;padding:6.5% 7% 0 15%;font-size:4.5cqw;
+  color:var(--ink-black);border:1px solid var(--paper-edge);border-radius:2px;transform:rotate(-3.5deg);
+  background:radial-gradient(70% 55% at 88% 96%,rgba(150,112,58,.2),transparent 70%),radial-gradient(120% 90% at 25% 15%,rgba(255,255,255,.4),transparent 60%),var(--paper);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 34px 64px -30px rgba(0,0,0,.95),0 10px 22px -12px rgba(0,0,0,.6)}
+.sp-paper::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(90deg,transparent calc(11% - 1px),rgba(166,88,74,.5) calc(11% - 1px) 11%,transparent 11%),
+    repeating-linear-gradient(180deg,transparent 0 calc(2em - 1px),var(--rule-blue) calc(2em - 1px) 2em);
+  background-position:0 0,0 2.18em}
+.sp-paper::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:.42;mix-blend-mode:multiply;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .28  0 0 0 0 .18  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>")}
+.sp-ph{display:flex;gap:1.4em;align-items:baseline;white-space:nowrap;font:500 .5em/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:#6B6152;padding:.4em 0 1.3em}
+.sp-hw{list-style:none;margin:0;padding:0;font-family:var(--hand);font-weight:500;line-height:2em;white-space:nowrap}
+.sp-hw li{transform-origin:0 70%}
+.sp-hw b{font-weight:500;margin-right:.35em}
+.sp-hw .k1{color:var(--ink-blue);opacity:.86;transform:rotate(-.7deg)}
+.sp-hw .k2{color:var(--ink-black);opacity:.8;transform:skewX(-9deg) rotate(.3deg);letter-spacing:-.01em}
+.sp-hw .k3{color:var(--graphite);opacity:.75;transform:rotate(.6deg)}
+.sp-hw .k4{position:relative;display:inline-block}
+.sp-faded{color:var(--ink-blue);opacity:.3;filter:blur(.35px);-webkit-mask-image:linear-gradient(90deg,#000 50%,transparent 97%);mask-image:linear-gradient(90deg,#000 50%,transparent 97%)}
+.sp-hw .k4::after{content:"";position:absolute;inset:.1em -.6em 0 -1.02em;pointer-events:none;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 64' preserveAspectRatio='none'><path d='M18 36 C 8 14, 66 4, 118 6 S 198 14, 192 35 S 128 61, 74 57 S 4 50, 22 24' fill='none' stroke='%23C8102E' stroke-width='2.4' stroke-linecap='round' vector-effect='non-scaling-stroke'/></svg>") no-repeat center/100% 100%}
+.sp-margin{display:block;width:max-content;margin:.05em 0 0 34%;font:500 .8em/1.6 var(--hand);color:var(--graphite);opacity:.55;transform:rotate(-5deg);transform-origin:0 50%}
+.sp-stamp{position:absolute;left:14%;bottom:8.5%;transform:rotate(-7deg);font:500 .5em/1 var(--mono);letter-spacing:.18em;color:var(--c-line);border:2px solid currentColor;border-radius:3px;padding:.75em 1em;opacity:.85;
+  mix-blend-mode:multiply;-webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='60'><filter id='w'><feTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 1.9'/></filter><rect width='100%' height='100%' filter='url(%23w)'/></svg>");mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='60'><filter id='w'><feTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 1.9'/></filter><rect width='100%' height='100%' filter='url(%23w)'/></svg>");-webkit-mask-size:120px 60px;mask-size:120px 60px}
+.sp--paper-entry .sp-stamp{left:auto;right:8%;bottom:auto;top:61%;transform:rotate(-6deg)}
+.sp-print{position:absolute;margin:0;top:-9%;right:-11%;width:31%;background:#F4F1EA;padding:3.4% 3.4% 10%;transform:rotate(6deg);box-shadow:0 14px 26px -12px rgba(0,0,0,.6)}
+.sp-print::before{content:"";position:absolute;top:-7%;left:27%;width:46%;height:13%;background:rgba(236,222,186,.78);transform:rotate(-7deg);box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.sp-print img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;filter:grayscale(1) contrast(1.08)}
+
+/* the Datum entry */
+.sp-entry{position:relative;z-index:2;justify-self:end;width:86%;box-sizing:border-box;margin-top:-15%;font-size:clamp(12.5px,3.35cqw,16px);
+  padding:1.15em 1.2em 1em 2.2em;background:#0E0E11;border:1px solid rgba(233,227,211,.12);border-radius:4px;
+  box-shadow:0 44px 80px -32px rgba(0,0,0,.95),0 0 0 1px rgba(0,0,0,.5)}
+.sp-entry::before{content:"";position:absolute;left:1em;top:0;bottom:0;width:2px;background:var(--c-line)}
+.sp-entry::after{content:"";position:absolute;left:.68em;top:1.32em;width:.72em;height:.72em;background:var(--c-line);border-radius:1px}
+.sp-eh{display:flex;justify-content:space-between;align-items:center;gap:.6em}
+.sp-no{font:500 .72em/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.sp-seal{display:inline-flex;align-items:center;gap:.5em;white-space:nowrap;background:var(--c-fill);color:#fff;font:600 .74em/1 var(--sans);letter-spacing:.01em;padding:.5em .75em .5em .65em;border-radius:3px}
+.sp-seal::before{content:"";width:.34em;height:.66em;border:solid #fff;border-width:0 .14em .14em 0;transform:translateY(-.1em) rotate(45deg)}
+.sp-et{font:600 1.36em/1.18 var(--display);letter-spacing:-.012em;color:#fff;margin:.6em 0 .7em}
+.sp-odo{display:flex;align-items:center;gap:.7em;margin-bottom:.95em}
+.sp-drums{display:inline-flex;padding:3px;background:#040405;border:1px solid #2C2C33;border-radius:4px;box-shadow:inset 0 2px 8px rgba(0,0,0,.9)}
+.sp-drums i{position:relative;display:block;overflow:hidden;width:1.36em;height:1.9em;font:500 1.12em/1.9em var(--mono);font-style:normal;text-align:center;color:#F4F4F5;
+  background:linear-gradient(180deg,#09090b 0%,#25252b 36%,#2e2e35 50%,#25252b 64%,#09090b 100%);border-right:1px solid #040405}
+.sp-drums i:last-child{border-right:0}
+.sp-drums i.lz{color:#6E6E78}
+.sp-drums i.last{color:#0B0B0D;background:linear-gradient(180deg,#8f8a7e 0%,#EDE8DC 36%,#fff 50%,#EDE8DC 64%,#8f8a7e 100%)}
+.sp-drums .w{display:flex;flex-direction:column}
+.sp-drums .w span{display:block;height:1.9em}
+.sp-odo b{font:500 .72em/1 var(--mono);letter-spacing:.12em;color:var(--muted)}
+.sp-rows{margin:0}
+.sp-rows>div{display:grid;grid-template-columns:5.4em minmax(0,1fr);gap:.2em .8em;padding:.8em 0;border-top:1px solid rgba(233,227,211,.1)}
+.sp-rows dt{font:500 .66em/1.9 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.sp-rows dd{margin:0;font-size:.9em;line-height:1.45;color:#C9C9CF}
+.sp-files{display:flex;align-items:center;gap:.4em;margin:.6em 0 .55em}
+.sp-inv{position:relative;display:block;width:1.75em;height:2.2em;background:repeating-linear-gradient(180deg,transparent 0 .38em,rgba(90,82,66,.45) .38em calc(.38em + 1px)) 0 .55em/72% calc(100% - .8em) no-repeat,var(--paper,#ECE6D8);
+  clip-path:polygon(0 0,68% 0,100% 24%,100% 100%,0 100%);margin-right:.2em}
+.sp-inv::after{content:"";position:absolute;top:0;right:0;width:32%;height:24%;background:linear-gradient(225deg,transparent 50%,#C9BFA9 50%)}
+.sp-shot{display:block;width:2.75em;height:2.2em;overflow:hidden;border-radius:2px;outline:1px solid rgba(233,227,211,.22);outline-offset:-1px}
+.sp-shot img{display:block;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.15) brightness(1.32);transform:scale(2.2)}
+.sp-shot.s1 img{transform-origin:46% 42%}.sp-shot.s2 img{transform-origin:66% 52%}.sp-shot.s3 img{transform-origin:52% 20%}.sp-shot.s4 img{transform-origin:80% 34%}
+.sp-entry .grade{white-space:nowrap;font-size:.74em;padding:.2em .55em;margin-top:0}
+.sp-note{font:500 1.3em/1.15 var(--hand)!important;color:#fff!important;text-wrap:balance}
+
+/* one part only */
+.sp-entry:only-child{width:100%;margin-top:0;justify-self:stretch}
+.sp-paper:only-child{width:90%;justify-self:center}
+.sp-entry:only-child,.sp-paper:only-child{max-width:none}
+
+/* the connector drawn by pages.js from the circled line to the entry */
+.sp-ink{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3}
+.sp-ink path{fill:none;stroke:var(--c-line);stroke-width:1.6;stroke-linecap:round}
+.sp-ink circle{fill:var(--c-line)}
+
+/* motion, only when pages.js allows it: the line fades as you watch, the pen circles it,
+   the record picks it up, and the odometer rolls to the mileage */
+.sp-motion .sp .sp-faded{opacity:.85;filter:none;transition:opacity 1.6s ease .2s,filter 1.6s ease .2s}
+.sp-motion .sp.is-in .sp-faded{opacity:.3;filter:blur(.35px)}
+.sp-motion .sp .k4::after{clip-path:inset(0 100% 0 0);transition:clip-path .9s cubic-bezier(.6,0,.2,1) 1.4s}
+.sp-motion .sp.is-in .k4::after{clip-path:inset(0 0 0 0)}
+.sp-motion .sp .sp-entry{opacity:0;transform:translateY(16px);transition:opacity .7s ease 2.1s,transform .7s cubic-bezier(.2,.7,.2,1) 2.1s}
+.sp-motion .sp.sp--entry .sp-entry{transition-delay:.2s,.2s}
+.sp-motion .sp.is-in .sp-entry{opacity:1;transform:none}
+.sp-motion .sp.is-in .sp-ink path{transition:stroke-dashoffset .8s ease 1.95s}
+.sp-motion .sp .sp-ink circle{opacity:0;transition:opacity .3s ease 2.6s}
+.sp-motion .sp.is-in .sp-ink circle{opacity:1}
+.sp-motion .sp .sp-drums .w{transition:transform 1.5s cubic-bezier(.2,.75,.15,1)}
 
 /* ---------- rows: one ruled line per item, status at the right ---------- */
 .sec .rows{margin-top:0;border-top:1px solid var(--rule)}
