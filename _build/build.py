@@ -7,6 +7,7 @@ Every page is written to the repository root. Edit content here, not in the HTML
 """
 from pathlib import Path
 from html import escape
+import re
 import hashlib
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -105,8 +106,22 @@ def end(scripts=""):
     return f"{scripts}</body>\n</html>\n"
 
 
-def sec(inner, mark="", cls=""):
+HEAD_RE = re.compile(r'^\s*(<span class="label">[^<]*</span>\s*<h([12])[^>]*>.*?</h\2>)(.*)$', re.S)
+
+
+def sec(inner, mark="", cls="", art="", wide=""):
+    """One entry on the spine. When it opens with a label and a heading, those become the entry's
+    head and the rest its body, so pages.css can lay entries out like a ledger. `art` is an
+    optional specimen beside the head; `wide` runs the full width below. No copy is changed."""
     m = f'<span class="mark{(" " + mark) if mark else ""}" aria-hidden="true"></span>' if mark is not None else ""
+    match = HEAD_RE.match(inner)
+    if match:
+        inner = f'<div class="sec-head">{match.group(1)}</div>\n<div class="sec-body">{match.group(3).strip()}</div>'
+    if art:
+        inner += f'\n<div class="sec-art">{art}</div>'
+        cls = (cls + " has-art").strip()
+    if wide:
+        inner += f'\n<div class="sec-wide">{wide}</div>'
     return f'<section class="sec{(" " + cls) if cls else ""}">\n{m}\n{inner}\n</section>\n'
 
 
@@ -118,7 +133,7 @@ def cta(primary_href, primary, secondary_href=None, secondary=None):
 
 
 def tag(state):
-    cls = {"Live": "tag live"}.get(state, "tag")
+    cls = {"Live": "tag live", "In development": "tag dev", "Planned": "tag planned"}.get(state, "tag")
     return f'<span class="{cls}">{state}</span>'
 
 
@@ -154,6 +169,16 @@ STILL = """<div>
   </div>
   <p class="still-cap">The ink fades. The record holds. Illustrative specimen: the car, people and entries are imagined. Photograph: Egor Vikhrev, Unsplash.</p>
 </div>"""
+
+# Specimen artefacts for the subpages, cut from STILL so the words and figures stay identical.
+ENTRY_ART = re.search(r'<div class="entry" aria-hidden="true">.*?</dl>\s*</div>', STILL, re.S).group(0)
+PAPER_ART = re.search(r'<div class="paper" aria-hidden="true">.*?<span class="stamp">[^<]*</span>\s*</div>', STILL, re.S).group(0)
+STILL_NOCAP = re.sub(r'\s*<p class="still-cap">.*?</p>', "", STILL, flags=re.S)
+SPECIMEN_CAP = '<p class="still-cap">Illustrative specimen: the car, people and entries are imagined.</p>'
+WORKSHOP_ART = (f'<div class="specimen" role="img" aria-label="Illustration: a Datum record entry for a timing belt and water pump, '
+                f'signed at the ramp, with its evidence and the keeper\'s note. Illustrative specimen.">{ENTRY_ART}</div>{SPECIMEN_CAP}')
+KEEPER_ART = (f'<div class="specimen paper-only" role="img" aria-label="Illustration: a handwritten service book page whose '
+              f'older entries are fading. Marked illustrative specimen.">{PAPER_ART}</div>{SPECIMEN_CAP}')
 
 SPLASH = """<div class="film" id="film" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="A twelve second film. A car's service history fades on paper as its keepers change, then holds on one Datum record. Illustrative.">
   <div class="film-stage" id="film-stage"></div>
@@ -267,12 +292,12 @@ record += header("record")
 record += sec(f"""<span class="label">The record</span>
 <h1>One car, one record.</h1>
 <p class="lede">Four moments from an imagined car's life, kept in one dated history. Every entry says where it came from and what supports it.</p>
-<p class="note">Illustrative specimen. The car, people and entries are imagined. The filled marker shows a change of keeper.</p>
-<div class="timeline">{moments}</div>""")
+<p class="note">Illustrative specimen. The car, people and entries are imagined. The filled marker shows a change of keeper.</p>""",
+              art=STILL_NOCAP, wide=f'<div class="timeline">{moments}</div>')
 record += sec(f"""<span class="label">The evidence ladder</span>
 <h2>Recorded, supported, corroborated.</h2>
 <p class="lede sm">The record never claims more than it can support. It does not certify ownership, condition or mileage.</p>
-<div class="cols c3">
+<div class="cols c3 ladder">
   <div><h3>Recorded</h3><p>Each entry carries a source, a date and the person who made it.</p>{tag("In development")}</div>
   <div><h3>Supported by evidence</h3><p>Invoices, photographs and documents sit beside the claim they support.</p>{tag("In development")}</div>
   <div><h3>Independently corroborated</h3><p>A second qualified party confirms the work, so one voice is never the only witness.</p>{tag("Planned")}</div>
@@ -280,7 +305,7 @@ record += sec(f"""<span class="label">The evidence ladder</span>
 record += sec(f"""<span class="label">What isn't there</span>
 <h2>Gaps are part of the story.</h2>
 <p class="lede sm">A missing year is shown as "no record found", never hidden and never called neglect. Keepers can explain a gap, for example a car laid up off the road, and official records can support the explanation.</p>
-{tag("Planned")}""")
+{tag("Planned")}""", cls="gap")
 record += sec(f"""<span class="label">How it works</span>
 <h2>From the garage to the record.</h2>
 <ol class="steps s4">
@@ -300,7 +325,7 @@ keepers += header("keepers")
 keepers += sec(f"""<span class="label">For keepers and collectors</span>
 <h1>Keep the story your car has earned.</h1>
 <p class="lede">One dated history for each car. Evidence beside every entry. Your own notes and memories kept apart from the mechanical facts.</p>
-{cta("/invite.html?role=owner", "Request an invitation")}""")
+{cta("/invite.html?role=owner", "Request an invitation")}""", art=KEEPER_ART)
 keepers += sec(f"""<span class="label">What worries keepers, answered</span>
 <h2>The usual ways a car's history gets lost.</h2>
 <div class="rows">
@@ -325,7 +350,7 @@ workshops += header("workshops")
 workshops += sec(f"""<span class="label">For workshops and technicians</span>
 <h1>Your work, signed and kept with the car.</h1>
 <p class="lede">Designed for independent specialists who want good work to stay visible long after the car leaves the ramp.</p>
-{cta("/invite.html?role=workshop", "Join the workshop pilot")}""")
+{cta("/invite.html?role=workshop", "Join the workshop pilot")}""", art=WORKSHOP_ART)
 workshops += sec(f"""<span class="label">How it would work</span>
 <h2>No new software. A minute at the ramp.</h2>
 <ol class="steps">

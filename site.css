@@ -211,7 +211,7 @@ p{max-width:65ch}
 
 /* ---------- footer ---------- */
 footer{border-top:1px solid var(--hair);margin-top:24px}
-.foot{display:grid;gap:16px;padding:32px 0 48px;font-size:var(--fs-14);color:var(--sec)}
+.foot{display:grid;gap:16px;padding-top:32px;padding-bottom:48px;font-size:var(--fs-14);color:var(--sec)}
 @media (min-width:900px){.foot{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:32px}}
 .foot .brand{min-height:0}
 .foot-links{display:flex;flex-wrap:wrap;gap:0 20px}
