@@ -1,84 +1,267 @@
-/* Datum Atelier, subpages in the drive's look.
-   Loaded after site.css on every subpage. Copy and markup are unchanged: this only restyles
-   the existing classes, plus a decorative road strip that pages.js adds under the header.
-   Motifs from the homepage: dark paper with survey contours and hatching, warm ink (#E9E3D3)
-   line work, cards with a hand-inked corner, and the crimson "life line" behind you. */
+/* Datum Atelier, subpages: the ledger.
+   Loaded after site.css on every subpage. Each page reads as a page from the car's record:
+   one spine down the left that fills crimson as you read (the homepage's life line), numbered
+   entries hung on it and separated by ruled lines, headings in a left column and the detail
+   in a right column, status marked typographically, and photographs as prints pinned to the
+   record. No boxes around sections, no decorative road, no wallpaper.
+   Colour rule: crimson is the record itself (the life line, Live, buttons, evidence);
+   warm ink (#E9E3D3) is the ruling; everything else is black, white and grey.
+   Copy is untouched. _build/build.py only wraps each section's label and heading
+   (.sec-head), its body (.sec-body) and an optional specimen (.sec-art). */
 
 :root{
   --ink:#E9E3D3;
-  --card:rgba(10,10,12,.88);
-  --card-line:rgba(233,227,211,.14);
+  --rule:rgba(233,227,211,.16);
+  --rule-strong:rgba(233,227,211,.34);
+  --lede:#C9C9CF;
+  --gap-ink:#F5C451;
+  --spine-x:12px;   /* centre of the spine, from the left edge of .spine */
+  --gutter:40px;    /* .spine padding-left (site.css) */
+}
+@media (min-width:900px){:root{--spine-x:20px;--gutter:64px}}
+
+/* ---------- ground: plain black and a whisper of grain ---------- */
+body{background:#050505}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+  background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.top{background:rgba(5,5,5,.94)}
+footer{border-top:1px solid var(--rule)}
+
+/* ---------- the spine: dashed ink ahead, crimson behind you ---------- */
+.spine{counter-reset:entry}
+.spine::before{width:1px;left:var(--spine-x);background:repeating-linear-gradient(var(--ink) 0 4px,transparent 4px 10px);opacity:.36}
+.spine::after{content:"";position:absolute;left:calc(var(--spine-x) - .5px);top:0;width:2px;height:var(--life,0px);background:var(--c-line);pointer-events:none;z-index:0}
+
+/* entry markers: small squares on the spine, like the record's own entry marks */
+.mark{z-index:2;width:11px;height:11px;border:1.5px solid var(--ink);border-radius:1px;background:#050505;opacity:.75;
+  left:calc(var(--spine-x) - var(--gutter) - 5.5px);top:-5px;transition:border-color .25s,background-color .25s,opacity .25s}
+.mark.done{border-color:var(--c-line);opacity:1}
+.mark.here{background:var(--c-line);border-color:var(--c-line);opacity:1;box-shadow:0 0 0 4px rgba(200,16,46,.18)}
+.mark.keeper{background:var(--c-line);border-color:var(--c-line);opacity:1}
+
+/* ---------- entries ---------- */
+.sec{counter-increment:entry;border-bottom:0;padding:clamp(52px,6.5vw,88px) 0}
+.sec::before{content:"";position:absolute;top:0;right:0;left:calc(var(--spine-x) - var(--gutter));height:1px;background:var(--rule);pointer-events:none}
+.sec:last-child{border-bottom:0}
+
+/* the entry's head: number and label as a ruled column title, then the heading */
+.sec-head .label{display:flex;gap:14px;align-items:baseline;font:500 var(--fs-12)/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:rgba(233,227,211,.74);margin-bottom:20px}
+.sec-head .label::before{content:counter(entry,decimal-leading-zero);color:var(--c-text);letter-spacing:.06em}
+.sec-head h2{font-weight:700;font-size:clamp(1.75rem,2.9vw,2.6rem);line-height:1.04;letter-spacing:-.028em;max-width:16ch}
+.sec-body{margin-top:26px}
+.sec-body>:first-child{margin-top:0}
+.sec-body .lede{color:var(--lede)}
+.sec-body>.tag{margin-top:18px}
+.note{color:var(--muted)}
+
+/* ledger layout: heading left (it stays in view while its entry scrolls), detail right */
+@media (min-width:960px){
+  .spine>.sec:not(:first-child){display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:clamp(40px,6vw,88px);align-items:start}
+  .spine>.sec:not(:first-child)>.sec-head{grid-column:1;position:sticky;top:104px}
+  .spine>.sec:not(:first-child)>.sec-body{grid-column:2;padding-top:34px;margin-top:0}
+  /* entries whose detail needs the full measure stack instead */
+  .spine>.sec:not(:first-child):has(.ladder),.spine>.sec:not(:first-child):has(.steps){display:block}
+  .spine>.sec:not(:first-child):has(.ladder)>.sec-body,.spine>.sec:not(:first-child):has(.steps)>.sec-body{padding-top:0;margin-top:22px}
+  .spine>.sec:not(:first-child):has(.steps)>.sec-head{position:static}
+  .sec-body>.steps:not(:first-child){margin-top:40px}
 }
 
-/* ---------- the paper: contours, hatching, grain, vignette (fixed, decorative) ---------- */
-body{background:#050505;position:relative;isolation:isolate}
-body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:.10;
-  background:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='900' height='700' viewBox='0 0 900 700' fill='none' stroke='%23E9E3D3' stroke-width='1.1'><path d='M-20 120C140 60 260 170 420 120S700 40 920 110'/><path d='M-20 160C150 100 250 215 430 165S710 85 920 150'/><path d='M-20 205C160 150 260 260 440 212S720 130 920 195' opacity='.7'/><path d='M120 420c60-70 190-80 250-20s20 150-80 160-230-70-170-140z'/><path d='M160 425c45-48 140-55 185-12s14 105-58 112-170-50-127-100z' opacity='.8'/><path d='M205 430c28-28 85-32 112-6s8 62-35 66-103-30-77-60z' opacity='.6'/><path d='M-20 600C180 540 300 650 520 590S780 520 920 575'/><path d='M-20 640C190 585 300 690 530 632S790 565 920 618' opacity='.7'/><path d='M620 300c50-40 150-30 170 30s-60 110-130 90-90-80-40-120z' opacity='.8'/><path d='M650 312c34-26 100-20 113 20s-40 72-86 60-60-54-27-80z' opacity='.6'/></svg>"),
-    repeating-linear-gradient(135deg,transparent 0 22px,rgba(233,227,211,.18) 22px 23px,transparent 23px 46px);
-  background-size:900px 700px,46px 46px;
-  -webkit-mask-image:radial-gradient(120% 100% at 50% 30%,#000 30%,transparent 85%);mask-image:radial-gradient(120% 100% at 50% 30%,#000 30%,transparent 85%)}
-body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:
-    radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(0,0,0,.6) 100%),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+/* ---------- the opening entry ---------- */
+.spine>.sec:first-child{padding-top:clamp(48px,9vw,120px)}
+.spine>.sec:first-child::before{display:none}
+.spine>.sec:first-child>.mark{top:calc(clamp(48px,9vw,120px) + 2px)}
+.spine>.sec:first-child h1{font-size:clamp(2.6rem,7vw,5.75rem);line-height:.95;letter-spacing:-.038em;max-width:15ch}
+.spine>.sec:first-child>.sec-body{margin-top:0}
+.spine>.sec:first-child .sec-body .lede{font-size:clamp(1.125rem,1.6vw,1.3125rem);max-width:46ch;margin-top:28px}
+.spine>.sec:first-child .sec-body .note{max-width:52ch}
+.spine>.sec:first-child .cta{margin-top:36px}
 
-/* ---------- header, as on the homepage ---------- */
-.top{background:rgba(5,5,5,.9)}
-footer{background:rgba(5,5,5,.85);position:relative}
+/* with a specimen beside it */
+.sec-art{margin-top:48px}
+@media (min-width:960px){
+  .spine>.sec.has-art:first-child{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);grid-template-rows:auto 1fr auto;column-gap:clamp(40px,6vw,96px);align-items:start}
+  .spine>.sec.has-art:first-child>.sec-head{grid-column:1;grid-row:1}
+  .spine>.sec.has-art:first-child>.sec-body{grid-column:1;grid-row:2}
+  .spine>.sec.has-art:first-child>.sec-art{grid-column:2;grid-row:1 / 3;align-self:center;margin-top:0}
+  .spine>.sec.has-art:first-child>.sec-wide{grid-column:1 / -1;grid-row:3}
+  .spine>.sec.has-art:first-child h1{font-size:clamp(2.6rem,5.6vw,5rem)}
+}
+/* ---------- the illustrative specimen: one job, told twice ----------
+   Left, a service book page: each keeper wrote in a different ink, and the line that matters
+   has faded, mileage and all; the record keeper's pen circles it. Right, the same job kept as a
+   Datum entry: straight, crisp, signed at the ramp, its evidence attached. Sizes are in em off a
+   font size set from the specimen's own width (cqw), so it holds together at any width. */
+.sp{--paper:#ECE6D8;--paper-edge:#D3C9B3;--ink-blue:#22325C;--ink-black:#2B2620;--graphite:#77726A;--rule-blue:rgba(112,140,176,.42);
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr);width:100%;max-width:480px;margin-left:auto;container-type:inline-size}
+.sp-cap{max-width:480px;margin:18px 0 0 auto;font:500 11px/1.5 var(--mono);letter-spacing:.04em;color:var(--muted)}
+.sp-cap .sp-hand{display:block;font:500 1.5rem/1.2 var(--hand);letter-spacing:0;color:var(--ink);text-align:right;padding-right:6px}
+@media (max-width:959px){.sp,.sp-cap{margin-left:auto;margin-right:auto}}
 
-/* ---------- the road strip under the header (pages.js; aria-hidden) ---------- */
-.road-strip{position:relative;height:64px;margin:6px auto 0;pointer-events:none}
-.road-strip svg{position:absolute;top:0;bottom:0;left:16px;width:calc(100% - 32px);height:100%;overflow:visible}
-@media (min-width:900px){.road-strip svg{left:32px;width:calc(100% - 64px)}}
-.road-strip .edge{stroke:var(--ink);stroke-width:1.2;opacity:.7;fill:none;vector-effect:non-scaling-stroke}
-.road-strip .edge.b{opacity:.28;transform:translate(1.5px,1px)}
-.road-strip .tar{stroke:#121214;stroke-width:16;fill:none;vector-effect:non-scaling-stroke;stroke-linecap:round}
-.road-strip .dash{stroke:var(--ink);stroke-width:1.4;stroke-dasharray:5 7;opacity:.55;fill:none;vector-effect:non-scaling-stroke}
-.road-strip .life{stroke:var(--c-line);stroke-width:2;fill:none;vector-effect:non-scaling-stroke}
-.road-strip .car{position:absolute;left:0;top:0;width:18px;height:9px;margin:-4.5px 0 0 -9px;background:var(--c-fill);
-  border:1px solid var(--ink);border-radius:2px;box-shadow:6px 0 10px rgba(255,236,200,.35);transform-origin:50% 50%}
-.road-strip .car::after{content:"";position:absolute;left:3px;top:1px;width:6px;height:5px;background:#0b0c10;border-radius:1px}
+/* the service book page */
+.sp-paper{position:relative;justify-self:start;width:86%;aspect-ratio:1/1.02;box-sizing:border-box;padding:6.5% 7% 0 15%;font-size:4.5cqw;
+  color:var(--ink-black);border:1px solid var(--paper-edge);border-radius:2px;transform:rotate(-3.5deg);
+  background:radial-gradient(70% 55% at 88% 96%,rgba(150,112,58,.2),transparent 70%),radial-gradient(120% 90% at 25% 15%,rgba(255,255,255,.4),transparent 60%),var(--paper);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 34px 64px -30px rgba(0,0,0,.95),0 10px 22px -12px rgba(0,0,0,.6)}
+.sp-paper::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(90deg,transparent calc(11% - 1px),rgba(166,88,74,.5) calc(11% - 1px) 11%,transparent 11%),
+    repeating-linear-gradient(180deg,transparent 0 calc(2em - 1px),var(--rule-blue) calc(2em - 1px) 2em);
+  background-position:0 0,0 2.18em}
+.sp-paper::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:.42;mix-blend-mode:multiply;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .35  0 0 0 0 .28  0 0 0 0 .18  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>")}
+.sp-ph{display:flex;gap:1.4em;align-items:baseline;white-space:nowrap;font:500 .5em/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:#6B6152;padding:.4em 0 1.3em}
+.sp-hw{list-style:none;margin:0;padding:0;font-family:var(--hand);font-weight:500;line-height:2em;white-space:nowrap}
+.sp-hw li{transform-origin:0 70%}
+.sp-hw b{font-weight:500;margin-right:.35em}
+.sp-hw .k1{color:var(--ink-blue);opacity:.86;transform:rotate(-.7deg)}
+.sp-hw .k2{color:var(--ink-black);opacity:.8;transform:skewX(-9deg) rotate(.3deg);letter-spacing:-.01em}
+.sp-hw .k3{color:var(--graphite);opacity:.75;transform:rotate(.6deg)}
+.sp-hw .k4{position:relative;display:inline-block}
+.sp-faded{color:var(--ink-blue);opacity:.3;filter:blur(.35px);-webkit-mask-image:linear-gradient(90deg,#000 50%,transparent 97%);mask-image:linear-gradient(90deg,#000 50%,transparent 97%)}
+.sp-hw .k4::after{content:"";position:absolute;inset:.1em -.6em 0 -1.02em;pointer-events:none;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 64' preserveAspectRatio='none'><path d='M18 36 C 8 14, 66 4, 118 6 S 198 14, 192 35 S 128 61, 74 57 S 4 50, 22 24' fill='none' stroke='%23C8102E' stroke-width='2.4' stroke-linecap='round' vector-effect='non-scaling-stroke'/></svg>") no-repeat center/100% 100%}
+.sp-margin{display:block;width:max-content;margin:.05em 0 0 34%;font:500 .8em/1.6 var(--hand);color:var(--graphite);opacity:.55;transform:rotate(-5deg);transform-origin:0 50%}
+.sp-stamp{position:absolute;left:14%;bottom:8.5%;transform:rotate(-7deg);font:500 .5em/1 var(--mono);letter-spacing:.18em;color:var(--c-line);border:2px solid currentColor;border-radius:3px;padding:.75em 1em;opacity:.85;
+  mix-blend-mode:multiply;-webkit-mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='60'><filter id='w'><feTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 1.9'/></filter><rect width='100%' height='100%' filter='url(%23w)'/></svg>");mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='60'><filter id='w'><feTurbulence type='fractalNoise' baseFrequency='1.6' numOctaves='2' seed='4'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.6 1.9'/></filter><rect width='100%' height='100%' filter='url(%23w)'/></svg>");-webkit-mask-size:120px 60px;mask-size:120px 60px}
+.sp--paper-entry .sp-stamp{left:auto;right:8%;bottom:auto;top:61%;transform:rotate(-6deg)}
+.sp-print{position:absolute;margin:0;top:-9%;right:-11%;width:31%;background:#F4F1EA;padding:3.4% 3.4% 10%;transform:rotate(6deg);box-shadow:0 14px 26px -12px rgba(0,0,0,.6)}
+.sp-print::before{content:"";position:absolute;top:-7%;left:27%;width:46%;height:13%;background:rgba(236,222,186,.78);transform:rotate(-7deg);box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.sp-print img{display:block;width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;filter:grayscale(1) contrast(1.08)}
 
-/* ---------- the spine becomes the life line: ink dashes ahead, crimson behind ---------- */
-.spine::before{background:repeating-linear-gradient(var(--ink) 0 4px,transparent 4px 9px);opacity:.38;width:1.5px}
-.spine::after{content:"";position:absolute;left:11px;top:0;width:2px;height:var(--life,0px);background:var(--c-line);pointer-events:none}
-@media (min-width:900px){.spine::after{left:19px}}
+/* the Datum entry */
+.sp-entry{position:relative;z-index:2;justify-self:end;width:86%;box-sizing:border-box;margin-top:-15%;font-size:clamp(12.5px,3.35cqw,16px);
+  padding:1.15em 1.2em 1em 2.2em;background:#0E0E11;border:1px solid rgba(233,227,211,.12);border-radius:4px;
+  box-shadow:0 44px 80px -32px rgba(0,0,0,.95),0 0 0 1px rgba(0,0,0,.5)}
+.sp-entry::before{content:"";position:absolute;left:1em;top:0;bottom:0;width:2px;background:var(--c-line)}
+.sp-entry::after{content:"";position:absolute;left:.68em;top:1.32em;width:.72em;height:.72em;background:var(--c-line);border-radius:1px}
+.sp-eh{display:flex;justify-content:space-between;align-items:center;gap:.6em}
+.sp-no{font:500 .72em/1 var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.sp-seal{display:inline-flex;align-items:center;gap:.5em;white-space:nowrap;background:var(--c-fill);color:#fff;font:600 .74em/1 var(--sans);letter-spacing:.01em;padding:.5em .75em .5em .65em;border-radius:3px}
+.sp-seal::before{content:"";width:.34em;height:.66em;border:solid #fff;border-width:0 .14em .14em 0;transform:translateY(-.1em) rotate(45deg)}
+.sp-et{font:600 1.36em/1.18 var(--display);letter-spacing:-.012em;color:#fff;margin:.6em 0 .7em}
+.sp-odo{display:flex;align-items:center;gap:.7em;margin-bottom:.95em}
+.sp-drums{display:inline-flex;padding:3px;background:#040405;border:1px solid #2C2C33;border-radius:4px;box-shadow:inset 0 2px 8px rgba(0,0,0,.9)}
+.sp-drums i{position:relative;display:block;overflow:hidden;width:1.36em;height:1.9em;font:500 1.12em/1.9em var(--mono);font-style:normal;text-align:center;color:#F4F4F5;
+  background:linear-gradient(180deg,#09090b 0%,#25252b 36%,#2e2e35 50%,#25252b 64%,#09090b 100%);border-right:1px solid #040405}
+.sp-drums i:last-child{border-right:0}
+.sp-drums i.lz{color:#6E6E78}
+.sp-drums i.last{color:#0B0B0D;background:linear-gradient(180deg,#8f8a7e 0%,#EDE8DC 36%,#fff 50%,#EDE8DC 64%,#8f8a7e 100%)}
+.sp-drums .w{display:flex;flex-direction:column}
+.sp-drums .w span{display:block;height:1.9em}
+.sp-odo b{font:500 .72em/1 var(--mono);letter-spacing:.12em;color:var(--muted)}
+.sp-rows{margin:0}
+.sp-rows>div{display:grid;grid-template-columns:5.4em minmax(0,1fr);gap:.2em .8em;padding:.8em 0;border-top:1px solid rgba(233,227,211,.1)}
+.sp-rows dt{font:500 .66em/1.9 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.sp-rows dd{margin:0;font-size:.9em;line-height:1.45;color:#C9C9CF}
+.sp-files{display:flex;align-items:center;gap:.4em;margin:.6em 0 .55em}
+.sp-inv{position:relative;display:block;width:1.75em;height:2.2em;background:repeating-linear-gradient(180deg,transparent 0 .38em,rgba(90,82,66,.45) .38em calc(.38em + 1px)) 0 .55em/72% calc(100% - .8em) no-repeat,var(--paper,#ECE6D8);
+  clip-path:polygon(0 0,68% 0,100% 24%,100% 100%,0 100%);margin-right:.2em}
+.sp-inv::after{content:"";position:absolute;top:0;right:0;width:32%;height:24%;background:linear-gradient(225deg,transparent 50%,#C9BFA9 50%)}
+.sp-shot{display:block;width:2.75em;height:2.2em;overflow:hidden;border-radius:2px;outline:1px solid rgba(233,227,211,.22);outline-offset:-1px}
+.sp-shot img{display:block;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.15) brightness(1.32);transform:scale(2.2)}
+.sp-shot.s1 img{transform-origin:46% 42%}.sp-shot.s2 img{transform-origin:66% 52%}.sp-shot.s3 img{transform-origin:52% 20%}.sp-shot.s4 img{transform-origin:80% 34%}
+.sp-entry .grade{white-space:nowrap;font-size:.74em;padding:.2em .55em;margin-top:0}
+.sp-note{font:500 1.3em/1.15 var(--hand)!important;color:#fff!important;text-wrap:balance}
 
-/* section markers become route stops; "keeper" stays filled, as the record page explains */
-.mark{width:14px;height:14px;border:1.5px solid var(--ink);border-radius:50%;background:#050505;opacity:.85;transition:border-color .25s,transform .25s,opacity .25s}
-.mark.done{border-color:var(--c-line);opacity:1}
-.mark.here{border-color:#fff;transform:scale(1.25);opacity:1}
-.mark.keeper{background:var(--c-line);border-color:var(--c-line)}
-.mark.keeper.here{border-color:#fff}
+/* one part only */
+.sp-entry:only-child{width:100%;margin-top:0;justify-self:stretch}
+.sp-paper:only-child{width:90%;justify-self:center}
+.sp-entry:only-child,.sp-paper:only-child{max-width:none}
 
-/* ---------- sections become the drive's cards ---------- */
-.sec{background:var(--card);border:1px solid var(--card-line);border-radius:10px;padding:clamp(22px,3.4vw,40px);margin:28px 0;
-  box-shadow:0 30px 80px -30px rgba(0,0,0,.8)}
-.sec:last-child{border-bottom:1px solid var(--card-line)}
-.spine>.sec:first-child{margin-top:12px}
-/* a hand-inked corner, as if pinned to a drawing board */
-.sec::before{content:"";position:absolute;left:-7px;top:-7px;width:26px;height:26px;border-left:1.5px solid var(--c-line);border-top:1.5px solid var(--c-line);border-radius:2px 0 0 0;opacity:.9;pointer-events:none}
-.sec>.mark{top:clamp(26px,3.4vw,44px);left:-37px}
-@media (min-width:900px){.sec>.mark{left:-53px}}
-.moment .mark{left:-37px}
-@media (min-width:900px){.moment .mark{left:-53px}}
-/* moments inside a card sit on the same spine: offset by the card's padding */
-.sec .moment .mark{left:calc(-37px - clamp(22px,3.4vw,40px))}
-@media (min-width:900px){.sec .moment .mark{left:calc(-53px - clamp(22px,3.4vw,40px))}}
+/* the connector drawn by pages.js from the circled line to the entry */
+.sp-ink{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:3}
+.sp-ink path{fill:none;stroke:var(--c-line);stroke-width:1.6;stroke-linecap:round}
+.sp-ink circle{fill:var(--c-line)}
 
-/* hairlines inside cards: warm ink instead of grey */
-.sec .cols,.sec .cols>*,.sec .steps,.sec .steps li,.sec .moment,.sec .facts,.sec .rows,.sec .row{border-color:rgba(233,227,211,.12)}
+/* motion, only when pages.js allows it: the line fades as you watch, the pen circles it,
+   the record picks it up, and the odometer rolls to the mileage */
+.sp-motion .sp .sp-faded{opacity:.85;filter:none;transition:opacity 1.6s ease .2s,filter 1.6s ease .2s}
+.sp-motion .sp.is-in .sp-faded{opacity:.3;filter:blur(.35px)}
+.sp-motion .sp .k4::after{clip-path:inset(0 100% 0 0);transition:clip-path .9s cubic-bezier(.6,0,.2,1) 1.4s}
+.sp-motion .sp.is-in .k4::after{clip-path:inset(0 0 0 0)}
+.sp-motion .sp .sp-entry{opacity:0;transform:translateY(16px);transition:opacity .7s ease 2.1s,transform .7s cubic-bezier(.2,.7,.2,1) 2.1s}
+.sp-motion .sp.sp--entry .sp-entry{transition-delay:.2s,.2s}
+.sp-motion .sp.is-in .sp-entry{opacity:1;transform:none}
+.sp-motion .sp.is-in .sp-ink path{transition:stroke-dashoffset .8s ease 1.95s}
+.sp-motion .sp .sp-ink circle{opacity:0;transition:opacity .3s ease 2.6s}
+.sp-motion .sp.is-in .sp-ink circle{opacity:1}
+.sp-motion .sp .sp-drums .w{transition:transform 1.5s cubic-bezier(.2,.75,.15,1)}
 
-/* photographs: a sketched double frame */
-.photo img{border-color:rgba(233,227,211,.22);box-shadow:4px 4px 0 -1px rgba(5,5,5,1),4px 4px 0 0 rgba(233,227,211,.18)}
+/* ---------- rows: one ruled line per item, status at the right ---------- */
+.sec .rows{margin-top:0;border-top:1px solid var(--rule)}
+.sec-body .lede+.rows,.sec-body p+.rows{margin-top:28px}
+.sec .row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t s" "p s";gap:6px 28px;padding:20px 0;border-bottom:1px solid var(--rule)}
+.sec .row h3{grid-area:t;font-size:var(--fs-16);font-weight:600;letter-spacing:-.005em}
+.sec .row p{grid-area:p;font-size:var(--fs-16);max-width:56ch}
+.sec .row .tag{grid-area:s;justify-self:end;margin-top:4px}
+@media (max-width:599px){.sec .row{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "p" "s"}.sec .row .tag{justify-self:start;margin-top:6px}}
 
-/* invitation form: a card within the card, like the record's Entry 14 */
-.invite-form{background:rgba(5,5,5,.55);border-color:rgba(233,227,211,.16);position:relative}
-.invite-form::before{content:"";position:absolute;left:0;top:18px;bottom:18px;width:2px;background:var(--c-line);opacity:.8}
+/* ---------- status: Live filled, In development half, Planned hollow ---------- */
+.tag{border:0;border-radius:0;padding:0;gap:8px;font:500 11px/1.35 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:none}
+.tag::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box}
+.tag.dev{color:var(--sec)}
+.tag.dev::before{background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
+.tag.live{color:var(--c-text)}
+.tag.live::before{background:currentColor}
+.note .tag{vertical-align:1px}
 
-/* the step numbers read like mile posts */
-.steps li::before{display:inline-flex;align-self:flex-start;border:1px solid var(--c-line);border-radius:3px;padding:1px 7px;line-height:1.4}
+/* ---------- steps: stops along a road ---------- */
+.sec .steps{border-top:0;margin-top:0;position:relative;gap:28px;padding-left:28px}
+.sec .steps::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:1px;background:repeating-linear-gradient(180deg,var(--ink) 0 5px,transparent 5px 11px);opacity:.5}
+.sec .steps li{position:relative;border-bottom:0;padding:0;gap:6px}
+.sec .steps li::after{content:"";position:absolute;left:-28px;top:1px;width:11px;height:11px;background:var(--c-line);border-radius:1px}
+.sec .steps li::before{content:counter(s,decimal-leading-zero);font:500 var(--fs-12)/1.4 var(--mono);letter-spacing:.08em;color:var(--c-text)}
+.sec .steps h3{font-size:var(--fs-20)}
+@media (min-width:900px){
+  .sec .steps{padding-left:0;gap:0 clamp(24px,3vw,44px)}
+  .sec .steps::before{left:0;right:0;top:5px;bottom:auto;width:auto;height:1px;background:repeating-linear-gradient(90deg,var(--ink) 0 6px,transparent 6px 13px)}
+  .sec .steps li::after{left:0;top:0}
+  .sec .steps li::before{padding-top:28px}
+}
+
+/* ---------- the evidence ladder: each grade a rung higher ---------- */
+.sec .cols{border-top:1px solid var(--rule)}
+.sec .cols>*{border-bottom:1px solid var(--rule)}
+.sec .cols p{color:var(--sec)}
+@media (min-width:900px){
+  .sec .ladder{border-top:0;gap:0;align-items:start;margin-top:48px}
+  .sec .ladder>*{border-bottom:0;border-top:1px solid var(--rule-strong);border-left:1px solid var(--rule-strong);padding:22px 28px 8px;position:relative}
+  .sec .ladder>*::before{content:"";position:absolute;left:-6px;top:-6px;width:11px;height:11px;background:var(--c-line);border-radius:1px}
+  .sec .ladder>:nth-child(1){margin-top:128px}
+  .sec .ladder>:nth-child(2){margin-top:64px}
+  .sec .ladder>:nth-child(3){margin-top:0}
+  .sec .ladder>:nth-child(3)::before{background:#050505;border:1.5px solid var(--ink);box-sizing:border-box}
+}
+
+/* ---------- a gap in the record: the spine breaks here ---------- */
+.sec.gap::after{content:"";position:absolute;z-index:1;left:calc(var(--spine-x) - var(--gutter) - 2px);top:8px;bottom:8px;width:4px;
+  background:repeating-linear-gradient(180deg,var(--gap-ink) 0 7px,#050505 7px 15px);pointer-events:none}
+.sec.gap>.mark,.sec.gap>.mark.done,.sec.gap>.mark.here{background:#050505;border-color:var(--gap-ink);box-shadow:none}
+
+/* ---------- the record's moments: entries with their prints ---------- */
+.timeline{margin-top:clamp(56px,8vw,104px);counter-reset:none}
+.moment{border-top:1px solid var(--rule);padding:40px 0 48px;gap:28px}
+.moment .mark{top:-5px}
+.moment .h3{font-size:clamp(1.5rem,2.4vw,2.125rem);font-weight:700;letter-spacing:-.025em;line-height:1.08}
+.moment p.muted{color:var(--lede);max-width:44ch;font-size:var(--fs-16)}
+.facts{border-top:1px solid var(--rule);margin-top:22px;padding-top:14px;gap:10px 18px}
+.facts dt{font:500 11px/1.6 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.facts dd{color:var(--lede)}
+.facts .fig{color:#FFFFFF}
+@media (min-width:900px){.moment{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:56px}}
+/* photographs as black-and-white prints pinned into the record */
+.photo{justify-self:start;width:min(100%,380px);background:#EFECE4;padding:10px 10px 0;transform:rotate(-1.4deg);
+  box-shadow:0 30px 60px -28px rgba(0,0,0,.95)}
+.moment:nth-child(even) .photo{transform:rotate(1.2deg)}
+.photo img{border:0;border-radius:0;aspect-ratio:4/3;box-shadow:none}
+.photo figcaption{font:500 10.5px/1.4 var(--mono);letter-spacing:.02em;color:#5F5647;margin:0;padding:9px 2px 11px}
+@media (min-width:900px){.photo{justify-self:end}}
+
+/* ---------- buttons ---------- */
+.cta{margin-top:32px}
+.btn.ghost{border-color:var(--rule-strong)}
+.btn.ghost:hover{border-color:var(--ink)}
+
+/* ---------- invitation: a slip in the record, not a box in a box ---------- */
+.invite-form{background:none;border:0;border-left:2px solid var(--c-line);border-radius:0;padding:6px 0 6px 26px}
+.invite-form::before{display:none}
+.field input[type=email],.field textarea{background:#0B0B0D;border-color:var(--rule-strong)}
 
 @media (prefers-reduced-motion:reduce){.mark{transition:none}}
-@media (max-width:599px){.road-strip{height:48px}}
