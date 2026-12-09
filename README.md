@@ -102,6 +102,15 @@ npm run check
 npm run publish-to -- ../datum-intro
 ```
 
+`publish-to` replaces only what the home page owns: `index.html`, `overview.html` and
+`assets/drive/`. It never copies the subpages, `pages.css`, `pages.js` or the files every page
+shares (`site.css`, `film.js`, `instrument.js`, fonts, icons). The site repository owns those, and
+the copies in `public/` here can be older. Two exceptions are reported in its output: a file the
+home page links to that the site doesn't have yet is added, and a linked file that differs
+between the two is left as the site has it. It stops if `index.html`, `overview.html` or
+`assets/drive/` have uncommitted changes in the target. Add `--force` after the path to publish
+anyway.
+
 Then review, commit and push in `datum-intro`. The subpages in `public/` here mirror the
 live build; change subpage copy in `_build/build.py` on main, then copy the pages back.
 The home page's copy follows `home` in `build.py` word for word: change both together.
