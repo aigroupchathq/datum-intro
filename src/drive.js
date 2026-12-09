@@ -184,6 +184,7 @@ export async function start({ startAt = null } = {}) {
       const stick = Math.max(minTop, svh - h);               // the words rest on the bottom edge
       const extra = Math.max(0, Math.round(h - (svh - stick)));
       s.stick = stick; s.wordsTop = stick - extra + 96 - 14;  // where the words (not the fade) begin
+      if (s.wt == null || s.svh !== svh) s.wt = s.wordsTop;     // the camera eases to it (below); a new screen size snaps
       // the opening's words start at their line on load, then scroll up natively as you read
       if (i === 0) {
         const pad = `${Math.max(0, Math.round(stick - docTop(s.el)))}px`;
@@ -210,8 +211,15 @@ export async function start({ startAt = null } = {}) {
   // carries on rising until its sticky top holds it fully on screen.
   let lastW = 0, lastH = 0, needRender = true, signRect = null;
   const topBar = document.querySelector('.top');
+  // The header's lower edge on screen. The route, the skip sign and the caption hang from it (--top-h),
+  // and the camera frames the scene below it. Phones held upright and desktops: the header stays at the
+  // top, so this is its height. A phone on its side: the header scrolls away (held, it would take a third
+  // of the height) and they rise with it to the top edge; the loop follows it.
+  const headBottom = () => (topBar ? Math.max(0, Math.round(topBar.getBoundingClientRect().bottom)) : 0);
+  let headB = 0;
+  const setHead = (b) => { headB = b; document.documentElement.style.setProperty('--top-h', `${b}px`); };
   function measure() {
-    document.documentElement.style.setProperty('--top-h', `${topBar?.offsetHeight || 0}px`);
+    setHead(headBottom());
     if (mode === 'overview') { sizeCanvas(); return; }
     // phones: the small viewport, so the address bar showing or hiding moves nothing
     vh = mobile ? (svhProbe.offsetHeight || innerHeight) : innerHeight;
@@ -336,7 +344,25 @@ export async function start({ startAt = null } = {}) {
 
   measure();
   addEventListener('resize', remeasure);
-  new ResizeObserver(remeasure).observe(document.body);
+  // the page, and each card: a card that grows (Details opened, a late font) is fitted again
+  const sizes = new ResizeObserver(remeasure);
+  sizes.observe(document.body);
+  stops.forEach((s) => sizes.observe(s.card));
+
+  // Details opened or closed at a stop: fit the card again at once (on phones it rises by what it grew,
+  // so the opened text shows above the bottom edge instead of below it), and keep the reader parked.
+  // A card that no longer fits lengthens its stop, and the place being read must stay inside that
+  // stretch, or the car would drive off as the text opened.
+  stops.forEach((s, i) => s.card.querySelectorAll('details').forEach((d) => d.addEventListener('toggle', () => {
+    if (mode !== 'drive' || !knots[i]) return;
+    const y = scrollY, was = knots[i], parked = y >= was.a && y <= was.b;
+    measure();
+    lenis.resize();
+    if (!parked) return;
+    const k = knots[i], end = Math.min(k.b, document.documentElement.scrollHeight - innerHeight);
+    const to = clamp(y, k.a + 1, end - 1);
+    if (Math.abs(to - y) > 1) lenis.scrollTo(to, { immediate: true, force: true });
+  })));
 
   // Upload every texture and buffer and compile every shader now, behind the ignition screen,
   // so the first drive past each stop does not stutter.
@@ -404,6 +430,26 @@ export async function start({ startAt = null } = {}) {
   const film = document.getElementById('film');
   let lastS = -1, lastFrame = 0, drewLast = false, revAt = -1e9, lastModel = null, currentStop = 0, signRun = -1, signTucked = false, signScroll = 0;
 
+  // Turned on its side, or upright again: stay at the stop being read. The page's height changes with
+  // the width, so the same scroll offset would land elsewhere on the road (the car drove off and the
+  // card faded). Read where the visitor is now, before any frame sees the new layout.
+  let lastIW = innerWidth, turning = null;
+  addEventListener('resize', () => {
+    if (innerWidth === lastIW) return;
+    lastIW = innerWidth;
+    if (mode !== 'drive' || scrollY < 4) return;
+    const at = currentStop;
+    if (Math.abs(carT - stops[at].t) > 0.004) return;       // only when parked at a stop
+    turning = at;
+    requestAnimationFrame(() => requestAnimationFrame(() => { // after measure() has fitted the new layout
+      turning = null;
+      if (mode !== 'drive' || !knots[at]) return;
+      lenis.resize();
+      lenis.scrollTo(knots[at].mid + (at ? vh * 0.02 : 0), { immediate: true, force: true });
+      carT = knots[at].t; needRender = true;
+    }));
+  });
+
   // Coming from the whole-page view: open the road at the section that was being read.
   if (startAt != null && knots[startAt]) {
     lenis.resize();
@@ -411,6 +457,17 @@ export async function start({ startAt = null } = {}) {
     carT = knots[startAt].t;
     ignited = true;
   }
+  // Back from another page, or a reload: the browser puts the page back where it was. Until the
+  // visitor scrolls, touches or types, the car is placed wherever that is, instead of driving the
+  // whole road from the garage to catch up (the browser can restore the place a moment after this runs).
+  let handsOn = false;
+  for (const ev of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(ev, () => { handsOn = true; }, { passive: true, once: true, capture: true });
+  if (startAt == null && scrollY > 4) { carT = tAt(scrollY); ignited = true; }
+  // a page kept in memory and shown again, or a graphics context the phone took back and returned:
+  // draw again now rather than waiting for the next scroll (and redo the phones' still shadows)
+  addEventListener('pageshow', (e) => { if (e.persisted) { needRender = true; shadowKey = null; } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) needRender = true; });
+  canvas.addEventListener('webglcontextrestored', () => { shadowKey = null; renderer.shadowMap.needsUpdate = true; needRender = true; });
 
   /* ---------- Skip the drive: the car finishes the journey, then the whole site opens ----------
      The car drives on to the gate in one smooth run while the camera rises to show the road;
@@ -509,6 +566,8 @@ export async function start({ startAt = null } = {}) {
       return;
     }
 
+    const hb = headBottom();
+    if (hb !== headB) { setHead(hb); needRender = true; }
     // car: follow the target distance with a little momentum
     const skipping = mode === 'skip';
     const target = skipping ? run.t : tAt(s);
@@ -516,6 +575,10 @@ export async function start({ startAt = null } = {}) {
       carT = run.t;                            // the run is already eased: follow it exactly
       const prog = clamp((run.t - run.from) / Math.max(run.span, 1e-6), 0, 1);
       run.lift = Math.sin(Math.PI * prog) * Math.min(1, run.span * 2.5);
+    } else if (turning != null) {
+      carT = stops[turning].t;                 // the phone is turning: hold at the stop until the page is put back
+    } else if (!handsOn && Math.abs(target - carT) > 0.02) {
+      carT = target;                           // the browser moved the page (restoring the place), not the visitor
     } else {
       carT += (target - carT) * damp(3.2, dt);
       if (Math.abs(target - carT) < 1e-5) carT = target;
@@ -612,6 +675,13 @@ export async function start({ startAt = null } = {}) {
     if (hint) hint.classList.toggle('gone', s > 40 || skipping);
     setOdo(Math.round(64210 * ease(clamp(carT / recordT, 0, 1))));
 
+    // phones: when a card is fitted again (Details opened or closed) the room above its words eases
+    // to the new size, so the scene settles into it instead of jumping
+    let easing = false;
+    if (mobile) for (const st of stops) {
+      if (st.wt == null) continue;
+      if (Math.abs(st.wordsTop - st.wt) > 0.3) { st.wt += (st.wordsTop - st.wt) * damp(7, dt); easing = true; } else st.wt = st.wordsTop;
+    }
     // ---- the camera: travelling from behind, blended into the nearest stop's own shot ----
     let near = stops[0], nearD = Infinity;
     for (const st of stops) { const d = Math.abs(carT - st.t); if (d < nearD) { nearD = d; near = st; } }
@@ -639,7 +709,7 @@ export async function start({ startAt = null } = {}) {
     cam.position.set(camLook.x + Math.sin(camYaw) * Math.cos(camPitch) * shot.dist, camLook.y + Math.sin(camPitch) * shot.dist, camLook.z + Math.cos(camYaw) * Math.cos(camPitch) * shot.dist);
     cam.lookAt(camLook);
     // where the subject sits on screen: in the room the words leave free
-    const W = lastW, H = lastH, topH = (topBar?.offsetHeight || 64);
+    const W = lastW, H = lastH, topH = headB;
     let ox = 0, oy = 0;
     if (!mobile && near.colL != null) {
       const gut = near.left ? near.colL : W - near.colR;
@@ -647,7 +717,7 @@ export async function start({ startAt = null } = {}) {
       const top = topH + 70, tx = THREE.MathUtils.lerp(W / 2, fl + (fr - fl) * S.kx, w), ty = THREE.MathUtils.lerp(top + (H - top) * T0.ky, top + (H - top) * S.ky, w);
       cam.fov = shot.fov; ox = W / 2 - tx; oy = H / 2 - ty;
     } else {
-      const top = topH + 14, floorTop = THREE.MathUtils.lerp(H, near.wordsTop ?? H, w);
+      const top = topH + 14, floorTop = THREE.MathUtils.lerp(H, near.wt ?? H, w);
       const ratio = clamp(shot.free / Math.max(0.2, (floorTop - top) / H), 0.85, 1.5);
       cam.fov = 2 * Math.atan(Math.tan(shot.fov * D2R / 2) * ratio) / D2R;
       oy = H / 2 - (top + (floorTop - top) * shot.k);
@@ -663,7 +733,7 @@ export async function start({ startAt = null } = {}) {
         else if (cr.x1 > near.colL - 32) gx = near.colL - 32 - cr.x1;
         if (cr.y1 > H - 16) gy = H - 16 - cr.y1;
       } else {
-        const wordsTop = (near.wordsTop ?? H) - 14;
+        const wordsTop = (near.wt ?? H) - 14;
         if (cr.y1 > wordsTop) gy = wordsTop - cr.y1;
         if (cr.x0 < 12) gx = 12 - cr.x0; else if (cr.x1 > W - 12) gx = W - 12 - cr.x1;
       }
@@ -706,7 +776,7 @@ export async function start({ startAt = null } = {}) {
         for (let u = Math.max(0, carT - 2 / LENGTH); u > 0; u -= 0.001) {
           tmp.copy(frameAt(u, fLine).pos).project(cam);
           ax = (tmp.x * 0.5 + 0.5) * W; ay = (-tmp.y * 0.5 + 0.5) * H;
-          if (ay >= (rec.wordsTop ?? H) - 40 || ax < 0 || ax > W) break;
+          if (ay >= (rec.wt ?? H) - 40 || ax < 0 || ax > W) break;
         }
         ax = clamp(ax, 0, W); ay = Math.min(ay, by - 24);
         const my = (ay + by) / 2;
@@ -725,7 +795,7 @@ export async function start({ startAt = null } = {}) {
     // time, which also keeps phones cool (a hot phone slows itself down).
     if (car.group.userData.model !== lastModel) { lastModel = car.group.userData.model; needRender = true; }
     const scrolled = Math.abs(s - lastS) > 0.05; lastS = s;
-    const busy = first || needRender || skipping || scrolled || camMoving || camAway || Math.abs(target - carT) > 1e-6 || revHeld
+    const busy = first || needRender || skipping || scrolled || camMoving || camAway || easing || Math.abs(target - carT) > 1e-6 || revHeld
       || rpm > 0.002 || time - revAt < 1400 || Math.abs(beamTo - beam) > 0.003 || Math.abs(lean) > 0.0005;
     const draw = busy && !(film && !film.hidden);              // the film covers the road while it plays
     if (draw) {
