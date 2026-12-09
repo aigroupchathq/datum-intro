@@ -29,6 +29,9 @@ if (rev) {
   function unlock() {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
+    // iPhone: with the ringer switch on silent, Web Audio stays mute unless the page says it is
+    // playing sound on purpose (Safari 16.4+), and the visitor has just switched it on
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* older Safari */ }
     ctx ||= new AC({ latencyHint: 'interactive' });
     if (ctx.state !== 'running') ctx.resume();
     return ctx;
