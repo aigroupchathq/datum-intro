@@ -26,6 +26,7 @@ const NOT_PUBLISHED = [
   'assets/hero/rainy_911.webp',
   'assets/hero/og-compact-1200x630.jpg',
   'fonts/Archivo-Ital-Var.woff2',
+  'fonts/Caveat-500.woff2',
   'fonts/InstrumentSerif-400.woff2',
   'fonts/InstrumentSerif-400i.woff2',
   'fonts/Manrope-400.woff2',

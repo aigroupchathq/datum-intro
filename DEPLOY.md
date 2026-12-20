@@ -72,15 +72,16 @@ Expect `https://datumatelier.uk/record.html`.
 Then in a browser:
 
 - `https://datumatelier.uk/nope` shows the site's 404 page.
-- `https://datumatelier.uk/#instrument` lands on Hold REV.
+- `https://datumatelier.uk/#instrument` opens the drive at the start (Hold REV was removed).
 - The invitation form shows "This is only a preview…" until the Turnstile site key is set.
 
 ## The invitation form today
 
 As of this build, the form is in **preview mode** and sends nothing: `invite.html` has
 `data-sitekey=""`, and the Worker's `wrangler.toml` still has `PASTE_DATABASE_ID_HERE`.
-Going live is the checklist in `_worker/README.md` of the original repo (Turnstile widget,
-D1 database, secret, deploy), and then the site key goes into `public/invite.html` here:
+Going live is the checklist in `_worker/README.md` of the site repository (Turnstile widget,
+D1 database, secret, deploy), and then the site key goes into the form in that repository's
+`_build/build.py` (which writes `invite.html`; run `python3 _build/build.py` after):
 
 ```html
 <form class="invite-form" id="invite-form" novalidate data-endpoint="/api/invite" data-sitekey="YOUR-SITE-KEY">

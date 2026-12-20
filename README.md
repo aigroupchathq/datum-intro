@@ -23,14 +23,12 @@ to force the drive even if your OS has "reduce motion" on.
 
 | Stop | Section | On the road |
 |---|---|---|
-| Start | Hero | The car waits in an ink-drawn garage, lights on |
-| The record | Specimen record | Mile posts for each service entry, the ramp of Entry 14, the odometer counts to 64,210 |
-| Who it is for | Four audiences | A crossroads with four finger-posts |
-| Where Datum stands | Live / In development / Planned | Painted on the road itself, with cones and a surveyor's level |
-| If Datum stops | Three promises | A lay-by with three posted signs |
-| Hold REV | The instrument | A rev dial painted on the tarmac follows the real REV button; the car shakes and puffs |
-| Who is behind it | VD | The atelier, signed |
-| Invitations | CTA | The road ends at the gate |
+| Start | Keep your car's history | The car waits under the lit Datum Atelier sign, lights on |
+| 01 Add | Log it once, find it by the mile | The ramp of Entry 14 and the odometer at 64,210; the crimson line runs into the app's own |
+| 02 Choose | What passes on, what stays with you | A junction: "With the car" carries on, "With you" turns off |
+| 03 Yours | What stays yours | A lay-by signed The limits, Download, Your notes and Safe exit |
+| 04 Who's behind it | Who runs it, and what it will not do | The atelier, lit |
+| 05 Hand it on | The handover | The road ends at the gate: The next keeper |
 
 Behind the car, the centre line turns into a solid crimson "life line": the record kept, mile by mile.
 
@@ -59,7 +57,7 @@ road (0 to 1) the car parks; `data-side` is which side the card sits on. Edit co
 
 - Reduced motion or no WebGL: the same content as a clean stacked page; Three.js is never downloaded.
 - "Skip the drive" and the route map on the right are real links; Tab moves the car to the focused stop.
-- The old `/#instrument` deep link goes straight to Hold REV.
+- The old `/#instrument` deep link opens the drive at the start (the Hold REV stop was removed in Night Drive).
 
 ## Phones
 
@@ -70,7 +68,8 @@ and `phoneHold()` in `src/drive.js`.
 
 ## Engine sound
 
-A speaker button beside REV turns on a synthesised engine note. It is off by default and
+Night Drive has no Hold REV stop, so the page shows no sound button today; the code stays for a
+future stop. When shown, a speaker button beside REV turns on a synthesised engine note. It is off by default and
 lasts only while the page is open: nothing is saved in the browser, as the privacy page promises. Nothing audio-related is
 downloaded until it is pressed. It idles only while the REV instrument is on screen.
 On iPhone it follows the ring/silent switch.

@@ -3,7 +3,8 @@ import { frameAt, addFlatStrip, ROAD_HALF } from './path.js';
 import { solid, fill, inkLines, label, roadMaterial, INK, CRIMSON, wordmarkSign, diamond, inkMaterial, fatLine, fatSegments, VIEW, readFrom } from './ink.js';
 
 /* The stops along the road. Each is built in the road's local frame at its point,
-   on the side of the road away from the card, so the card never hides it. */
+   on the side of the road away from the card, so the card never hides it.
+   The page's sections decide which stops there are: scenery is built only for a stop the page has. */
 
 const f = {};
 function sideSign(r, screenSide) {
@@ -86,7 +87,7 @@ export function buildProps(scene, stops) {
     entries.forEach(([d, w], i) => {
       const a = beside(s.t - 0.105 + i * 0.026, scr, ROAD_HALF + 1.3);
       const p = post(1.3, 0.12); p.position.copy(a.p); root.add(p);
-      const l = label(`${d}\n${w}`, { font: '500 54px Caveat, cursive', width: 3.2, color: i === 3 ? 'rgba(233,227,211,.5)' : '#E9E3D3' });
+      const l = label(`${d}\n${w}`, { font: '600 50px Archivo, sans-serif', width: 3.2, color: i === 3 ? 'rgba(233,227,211,.5)' : '#E9E3D3' });
       l.position.copy(a.p).add(new THREE.Vector3(a.right.x * 1.9, 1.9, a.right.z * 1.9));
       root.add(l);
     });
@@ -147,8 +148,8 @@ export function buildProps(scene, stops) {
     anchor('junction', c.clone().addScaledVector(f.right, dir * 5).addScaledVector(f.flat, 3));
   }
 
-  /* 3 · Roadworks: the road's own surface says where each part of Datum stands */
-  {
+  /* Roadworks: the road's own surface says where each part of Datum stands */
+  if (S.roadworks) {
     const s = S.roadworks;
     const marks = [[0.012, 'LIVE', '#FFFFFF'], [0.026, 'IN DEVELOPMENT', 'rgba(233,227,211,.8)'], [0.04, 'PLANNED', 'rgba(233,227,211,.5)']];
     for (const [du, w, col] of marks) {
@@ -191,7 +192,7 @@ export function buildProps(scene, stops) {
     }
   }
 
-  /* 4 · The lay-by: a safe place to stop, with the three promises posted */
+  /* The lay-by: a safe place to stop, with the three promises posted */
   {
     const s = S.layby;
     const a = beside(s.t, -s.screen, ROAD_HALF + 3.4);
@@ -208,8 +209,8 @@ export function buildProps(scene, stops) {
     exit.position.copy(a.p).setY(a.y + 0.05); exit.rotation.z = readFrom(a.yaw); root.add(exit);
   }
 
-  /* 5 · Hold REV: a rev dial painted on the tarmac; its needle follows your thumb */
-  {
+  /* Hold REV: a rev dial painted on the tarmac; its needle follows your thumb */
+  if (S.rev) {
     const s = S.rev;
     const a = beside(s.t, -s.screen, ROAD_HALF + 6.5);
     anchor('rev', a.p);
@@ -248,7 +249,7 @@ export function buildProps(scene, stops) {
     api.dial = { pivot, a0, sweep };
   }
 
-  /* 6 · The atelier: where Datum is made */
+  /* The atelier: where Datum is made */
   {
     const s = S.atelier;
     const a = beside(s.t, -s.screen, ROAD_HALF + 7);
@@ -272,12 +273,9 @@ export function buildProps(scene, stops) {
     root.add(b);
     const sign = label('ATELIER', { font: '700 90px Archivo, sans-serif', width: 3.6 });
     sign.position.copy(a.p).setY(a.y + 5.8); root.add(sign);
-    const vd = label('VD', { font: '600 120px Caveat, cursive', width: 1.6, color: '#E9E3D3' });
-    vd.visible = false;   // proposed for phones: hidden; from the phone camera the initials sit on top of the ATELIER sign
-    root.add(vd);
   }
 
-  /* 7 · The gate: the road ends at the invitation */
+  /* The gate: the road ends at the invitation */
   {
     frameAt(1, f);
     const g = new THREE.Group();

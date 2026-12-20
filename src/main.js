@@ -1,6 +1,6 @@
 import './styles/road.css';
 import './sound.js';   // optional engine sound for REV: a tiny toggle; the synth loads on first use
-import { isOverviewPath, sectionInView } from './view.js';
+import { isOverviewPath, sectionInView, showView } from './view.js';
 
 const html = document.documentElement;
 const take = document.querySelector('.take-drive');
@@ -17,8 +17,18 @@ if (html.classList.contains('drive')) {
   take.addEventListener('click', () => {
     const at = sectionInView();
     take.hidden = true;
-    if (isOverviewPath()) history.pushState({ datum: 'drive' }, '', '/');
+    if (isOverviewPath()) showView('drive');
     html.classList.replace('still-mode', 'drive');
     import('./drive.js').then((m) => m.start({ startAt: at })).catch(fallBack);
   }, { once: true });
+}
+
+// the phone menu closes on a tap outside it, on Escape, and when the page grows to desktop width
+{
+  const menu = document.querySelector('.top .menu');
+  if (menu) {
+    addEventListener('click', (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); } });
+    matchMedia('(min-width:960px)').addEventListener('change', (m) => { if (m.matches) menu.open = false; });
+  }
 }
