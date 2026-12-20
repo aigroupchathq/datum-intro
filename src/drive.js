@@ -6,6 +6,8 @@ import { shared, lifeLine, BG, setInkResolution, VIEW } from './scene/ink.js';
 import { buildRoad, buildLand, buildTrees, buildWalls } from './scene/land.js';
 import { buildProps } from './scene/props.js';
 import { buildCar } from './scene/car.js';
+import { makePost } from './post.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { isOverviewPath, sectionInView } from './view.js';
 
 const clamp = THREE.MathUtils.clamp;
@@ -91,6 +93,8 @@ export async function start({ startAt = null } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(pr);
   renderer.setClearColor(BG);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
   // cast shadows from the sun, drawn as ink hatching by the land and road shaders
   // Phones and small tablets get a lighter tier: a smaller, simpler shadow map, redrawn only when the view
   // has moved on (the car keeps its soft contact shadow), and thin background ink. Desktop: the full set.
@@ -100,8 +104,8 @@ export async function start({ startAt = null } = {}) {
   renderer.shadowMap.autoUpdate = !LITE;
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(BG, 50, 120);
-  scene.add(new THREE.HemisphereLight('#c9c4b8', '#050505', 1.1));
-  const sun = new THREE.DirectionalLight('#ffffff', 0.9);
+  scene.add(new THREE.HemisphereLight('#9fb0c8', '#040506', 0.9));
+  const sun = new THREE.DirectionalLight('#b8c8ff', 0.8);   // moonlight
   sun.position.set(-30, 50, -20);
   const sunDir = sun.position.clone().normalize();
   sun.castShadow = true;
@@ -111,6 +115,9 @@ export async function start({ startAt = null } = {}) {
   scene.add(sun, sun.target);
 
   const cam = new THREE.PerspectiveCamera(48, 1, 0.3, 400);
+  const post = makePost(renderer, scene, cam, { mobile });
+  // reflections for the car's paint and glass: a dim studio, so the bodywork reads as lacquer, not plastic
+  { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.32; pm.dispose(); }
   const SH = SHOTS[mobile ? 'phone' : 'desk'];
 
   /* ---------- the world ---------- */
@@ -248,6 +255,7 @@ export async function start({ startAt = null } = {}) {
     if (w && hgt && (w !== lastW || hgt !== lastH)) {
       lastW = w; lastH = hgt;
       renderer.setSize(w, hgt, false);
+      post.setSize(w, hgt, renderer.getPixelRatio());
       setInkResolution(w, hgt, pr);
       threadSvg?.setAttribute('viewBox', `0 0 ${w} ${hgt}`);
       cam.aspect = w / hgt;
@@ -270,9 +278,11 @@ export async function start({ startAt = null } = {}) {
   }
   function visAt(s, i) {
     const k = knots[i];
-    const lo = k.a - vh * 0.1, hi = k.b + vh * 0.1;
+    // fully there for the whole stop and a margin either side, then a short, decisive exit:
+    // words are never left half-faded while someone is reading them
+    const lo = k.a - vh * 0.22, hi = k.b + vh * 0.22;
     const out = s < lo ? lo - s : s > hi ? s - hi : 0;
-    return 1 - smooth(0, vh * 0.42, out);
+    return 1 - smooth(0, vh * 0.16, out);
   }
 
   /* ---------- keyboard, route map and links drive the car too ---------- */
@@ -373,7 +383,7 @@ export async function start({ startAt = null } = {}) {
     const culled = [];
     scene.traverse((o) => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
     renderer.compile(scene, cam);
-    renderer.render(scene, cam);
+    post.render(performance.now());
     culled.forEach((o) => { o.frustumCulled = true; });
   }
 
@@ -388,7 +398,7 @@ export async function start({ startAt = null } = {}) {
   //   full quality comes back and the cap becomes the pace to judge against.
   // - Four quick windows in a row (and not just after a step down): one step up, to the screen's density.
   const gov = { d: [], pace: 1000 / 60, slow: 0, half: 0, quick: 0, upAfter: 0, probe: null, since: 0, floor: 0 };
-  const setPR = (v) => { if (v === pr) return; pr = v; renderer.setPixelRatio(pr); renderer.setSize(lastW, lastH, false); setInkResolution(lastW, lastH, pr); needRender = true; };
+  const setPR = (v) => { if (v === pr) return; pr = v; renderer.setPixelRatio(pr); renderer.setSize(lastW, lastH, false); post.setSize(lastW, lastH, pr); setInkResolution(lastW, lastH, pr); needRender = true; };
   function govern(delta, now) {
     if (!gov.since) gov.since = now + 4000;                    // let the start settle first
     if (pinPR > 0 || now < gov.since || delta > 600) return;    // pinned; settling; real pauses (tab switch)
@@ -560,7 +570,7 @@ export async function start({ startAt = null } = {}) {
     const s = lenis.scroll ?? scrollY;
 
     if (mode === 'overview') {                 // the road waits behind the page, parked at the gate
-      if (needRender) { renderer.render(scene, cam); needRender = false; }
+      if (needRender) { post.render(performance.now()); needRender = false; }
       if (hud) hud.tick(time, false);
       requestAnimationFrame(frame);
       return;
@@ -799,7 +809,7 @@ export async function start({ startAt = null } = {}) {
       || rpm > 0.002 || time - revAt < 1400 || Math.abs(beamTo - beam) > 0.003 || Math.abs(lean) > 0.0005;
     const draw = busy && !(film && !film.hidden);              // the film covers the road while it plays
     if (draw) {
-      renderer.render(scene, cam);
+      post.render(performance.now());
       if (drewLast) govern(time - lastFrame, time);
       needRender = false;
     }

@@ -13,7 +13,7 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 
 export const INK = new THREE.Color('#E9E3D3');
 export const CRIMSON = new THREE.Color('#C8102E');
-export const BG = new THREE.Color('#050505');
+export const BG = new THREE.Color('#05070b');
 
 export const shared = {
   uCarPos: { value: new THREE.Vector3() },
@@ -36,7 +36,8 @@ const common = /* glsl */`
          + uBeam * .35 * smoothstep(5., 0., dist);
   }
   float lineAA(float v, float w){ float fw = fwidth(v); if (fw < 1e-4) return 0.; float f = abs(fract(v - .5) - .5) / fw; return 1. - clamp(f / w, 0., 1.); }
-  vec3 fogMix(vec3 c){ return mix(c, vec3(.0196), smoothstep(uFogNear, uFogFar, vDepth)); }
+  vec3 fogMix(vec3 c){ return mix(c, vec3(.018,.022,.032), smoothstep(uFogNear, uFogFar, vDepth)); }
+  vec4 outLin(vec3 c){ return vec4(pow(max(c, 0.), vec3(2.2)), 1.); }
 `;
 const vert = /* glsl */`
   varying vec3 vW; varying float vDepth;
@@ -109,7 +110,7 @@ export function groundMaterial() {
         vec3 ink = vec3(.913,.89,.827);
         vec3 col = base + ink * (c + (h1 + h2) * .10);
         col += vec3(1., .86, .62) * beam(vW) * .22;
-        gl_FragColor = vec4(fogMix(col), 1.);
+        gl_FragColor = outLin(fogMix(col));
       }`,
   });
 }
@@ -140,7 +141,7 @@ export function roadMaterial({ edges = false } = {}) {
         col = mix(col, vec3(.78,.76,.7) * (1. - .45 * sh), e * .42);
         #endif
         col += vec3(1., .88, .66) * beam(vW) * .45;
-        gl_FragColor = vec4(fogMix(col), 1.);
+        gl_FragColor = outLin(fogMix(col));
       }`,
   });
 }
@@ -164,7 +165,7 @@ export function centreLineMaterial() {
         if (behind < .5 && (dash < .5 || quiet > .5)) discard;
         vec3 ink = vec3(.913,.89,.827) * .75 + beam(vW) * .3;
         vec3 col = mix(ink, vec3(.85,.07,.18), behind);
-        gl_FragColor = vec4(fogMix(col), 1.);
+        gl_FragColor = outLin(fogMix(col));
       }`,
   });
 }

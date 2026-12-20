@@ -55,23 +55,24 @@ export function buildCar({ model = null, modelYaw = 0 } = {}) {
   // ---- The coded coupé, version 2 (proposed): more of a car at close range, same ink style ----
   // Body: a wedge side profile with real wheel arches cut into it, then shaped in plan: the nose and
   // tail taper, the flanks tuck in towards the top, and the bonnet and deck have a slight crown.
-  const paint = fill(CRIMSON.clone().multiplyScalar(0.82));
+  // paint: a deep crimson under clearcoat, so the night's lights slide across it
+  const paint = new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#8f0a1c'), metalness: 0.35, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.2 });
   const arch = (cx, r, n = 9) => Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI - (i / n) * Math.PI; return [cx + Math.cos(a) * r, 0.3 + Math.sin(a) * r]; });
   const side = [
     [-2.2, 0.3], ...arch(-1.32, 0.45), ...arch(1.36, 0.45), [2.2, 0.3], [2.27, 0.42], [2.26, 0.54], [2.18, 0.64],
     [1.6, 0.73], [0.66, 0.84], [-1.58, 0.92], [-2.14, 0.9], [-2.26, 0.78], [-2.27, 0.52],
   ];
   const bodyGeo = shapedExtrude(side, 1.72, { steps: 6, bevel: 0.05, taperNose: 0.1, taperTail: 0.05, tuck: 0.07, crown: 0.035 });
-  const bodyMesh = solid(bodyGeo, null, { material: paint, angle: 38, fine: true });
+  const bodyMesh = solid(bodyGeo, null, { material: paint, ink: false });
   coded.add(bodyMesh);
 
   // Glasshouse: dark glass, narrower than the body, under a body-coloured roof
-  const glass = fill('#0b0c10');
+  const glass = new THREE.MeshPhysicalMaterial({ color: '#07080b', metalness: 0.6, roughness: 0.04, clearcoat: 1, envMapIntensity: 1.6 });
   const cabinGeo = shapedExtrude([[0.66, 0.84], [-0.06, 1.3], [-1.0, 1.34], [-1.66, 0.92]], 1.4, { steps: 4, bevel: 0.03, tuck: 0.12, crown: 0.02 });
-  coded.add(solid(cabinGeo, null, { material: glass, angle: 38, fine: true }));
+  coded.add(solid(cabinGeo, null, { material: glass, ink: false }));
   const roofGeo = shapedExtrude([[-0.02, 1.3], [-1.0, 1.34], [-1.12, 1.322], [-0.08, 1.282]], 1.18, { steps: 4, bevel: 0.015, crown: 0.02 });
   roofGeo.translate(0, 0.022, 0);
-  coded.add(solid(roofGeo, null, { material: paint, angle: 38, fine: true }));
+  coded.add(solid(roofGeo, null, { material: paint, ink: false }));
   // a sunroof panel, inked
   const sun = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.52), new THREE.MeshBasicMaterial({ color: '#2a0a10' }));
   sun.rotation.x = -Math.PI / 2; sun.position.set(0, 1.372, -0.52); coded.add(sun);
@@ -93,7 +94,7 @@ export function buildCar({ model = null, modelYaw = 0 } = {}) {
     const sill = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.07, 2.1), new THREE.MeshLambertMaterial({ color: '#141417' }));
     sill.position.set(sx * 0.86, 0.36, 0.02); coded.add(sill);
     // door mirrors on short stalks
-    const mirror = solid(new THREE.BoxGeometry(0.16, 0.1, 0.12), null, { material: paint, angle: 38, fine: true });
+    const mirror = solid(new THREE.BoxGeometry(0.16, 0.1, 0.12), null, { material: paint, ink: false });
     mirror.position.set(sx * 0.98, 0.95, 0.5); coded.add(mirror);
   }
   // Waist stripe, inked
@@ -108,7 +109,7 @@ export function buildCar({ model = null, modelYaw = 0 } = {}) {
   for (const sx of [-1, 1]) {
     const hinge = new THREE.Group();
     hinge.position.set(sx * 0.56, 0.705, 1.62);             // hinged at the back of the pod
-    const pod = solid(new THREE.BoxGeometry(0.46, 0.16, 0.36), null, { material: paint, angle: 38, fine: true });
+    const pod = solid(new THREE.BoxGeometry(0.46, 0.16, 0.36), null, { material: paint, ink: false });
     pod.position.set(0, 0.0, 0.18); hinge.add(pod);
     // the lens faces down while closed (hidden) and forward once the pod has risen, as real pop-ups do
     const face = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.3), lampMat);
@@ -128,21 +129,21 @@ export function buildCar({ model = null, modelYaw = 0 } = {}) {
     const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.16, 10), new THREE.MeshLambertMaterial({ color: '#3a3a40' }));
     pipe.rotation.x = Math.PI / 2; pipe.position.set(sx * 0.42, 0.34, -2.28); coded.add(pipe);
   }
-  const wing = solid(new THREE.BoxGeometry(1.62, 0.045, 0.32), null, { material: paint, angle: 38, fine: true });
+  const wing = solid(new THREE.BoxGeometry(1.62, 0.045, 0.32), null, { material: paint, ink: false });
   wing.position.set(0, 1.0, -2.0); coded.add(wing);
-  for (const sx of [-1, 1]) { const st = solid(new THREE.BoxGeometry(0.05, 0.12, 0.14), null, { material: paint, angle: 38, fine: true }); st.position.set(sx * 0.62, 0.94, -2.0); coded.add(st); }
+  for (const sx of [-1, 1]) { const st = solid(new THREE.BoxGeometry(0.05, 0.12, 0.14), null, { material: paint, ink: false }); st.position.set(sx * 0.62, 0.94, -2.0); coded.add(st); }
 
   // Wheels: a tyre, a five-spoke rim set in from the sidewall, and an inked rim edge
   let wheels = [];
   const tyreGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.25, 18); tyreGeo.rotateZ(Math.PI / 2);
   const rimGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.03, 18); rimGeo.rotateZ(Math.PI / 2);
   const spokeGeo = new THREE.BoxGeometry(0.02, 0.2, 0.045);
-  const tyreMat = fill('#0a0a0b'), rimMat = new THREE.MeshLambertMaterial({ color: '#4a4b52' }), spokeMat = new THREE.MeshBasicMaterial({ color: '#1c1c20' });
+  const tyreMat = new THREE.MeshStandardMaterial({ color: '#0b0b0c', roughness: 0.92 }), rimMat = new THREE.MeshStandardMaterial({ color: '#a7a9b0', metalness: 1, roughness: 0.28 }), spokeMat = new THREE.MeshBasicMaterial({ color: '#1c1c20' });
   for (const [x, z] of [[-0.86, 1.36], [0.86, 1.36], [-0.86, -1.32], [0.86, -1.32]]) {
     const w = new THREE.Group();
-    w.add(solid(tyreGeo, null, { material: tyreMat, angle: 38, fine: true }));
+    w.add(solid(tyreGeo, null, { material: tyreMat, ink: false }));
     const out = Math.sign(x);
-    const rim = solid(rimGeo, null, { material: rimMat, angle: 38, fine: true }); rim.position.x = out * 0.115; w.add(rim);
+    const rim = solid(rimGeo, null, { material: rimMat, ink: false }); rim.position.x = out * 0.115; w.add(rim);
     const spokes = [];
     for (let k = 0; k < 5; k++) spokes.push(spokeGeo.clone().translate(out * 0.132, 0.1, 0).applyMatrix4(new THREE.Matrix4().makeRotationX((k / 5) * Math.PI * 2)));
     w.add(new THREE.Mesh(mergeGeometries(spokes), spokeMat));   // five spokes, one draw call

@@ -101,8 +101,8 @@
 .drive .rd-thread path{fill:none;stroke:var(--c-line);stroke-width:2;stroke-dasharray:1 1;stroke-dashoffset:1}
 .drive .rd-caption{display:block;position:fixed;z-index:3;margin:0;padding:3px 6px;background:#08090A;font:400 10px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#A1A1AA;pointer-events:none;transition:opacity .3s}
 
-.drive .stop{position:relative;min-height:190vh}
-.drive .stop.last{min-height:150vh}
+.drive .stop{position:relative;min-height:125vh}
+.drive .stop.last{min-height:110vh}
 .drive .stop .card{position:sticky;opacity:0;transform:translate3d(0,24px,0);transition:none}
 /* a card gets its own compositing layer only while it is on screen (drive.js adds .live) */
 .drive .stop .card.live{will-change:opacity,transform}
