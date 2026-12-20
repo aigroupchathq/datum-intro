@@ -38,6 +38,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
    the side padding grows to clear the notch in landscape (env() is 0 everywhere else) */
 .wrap{max-width:1280px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
 @media (min-width:900px){.wrap{padding:0 max(32px,env(safe-area-inset-right)) 0 max(32px,env(safe-area-inset-left))}}
+/* From 1024px every page shares one edge with the home page's drive (--gut in road.css, same formula):
+   a fluid margin on laptops, a centred 1216px column on wide screens. The header lines up with the words below it. */
+@media (min-width:1024px){:root{--edge:max(clamp(48px,6.5vw,112px),calc(50vw - 608px))}.wrap{max-width:none;padding:0 max(var(--edge),env(safe-area-inset-right)) 0 max(var(--edge),env(safe-area-inset-left))}}
 
 /* ---------- top bar ---------- */
 .top{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px solid var(--hair)}

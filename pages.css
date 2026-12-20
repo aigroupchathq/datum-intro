@@ -18,6 +18,7 @@
   --wl:16px;        /* where the words start: the left edge of .wrap's content */
 }
 @media (min-width:900px){:root{--spine-x:20px;--gutter:64px;--wl:max(32px,calc(50vw - 608px))}}
+@media (min-width:1024px){:root{--wl:var(--edge)}}
 
 /* ---------- ground: plain black and a whisper of grain ---------- */
 body{background:#050505}
