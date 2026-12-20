@@ -8,7 +8,7 @@ import { buildProps } from './scene/props.js';
 import { buildCar } from './scene/car.js';
 import { makePost } from './post.js';
 import { nightEnvironment, lendEnvironment } from './scene/night-env.js';
-import { isOverviewPath, sectionInView } from './view.js';
+import { isOverviewPath, sectionInView, showView } from './view.js';
 
 const clamp = THREE.MathUtils.clamp;
 const smooth = (a, b, x) => THREE.MathUtils.smoothstep(x, a, b);
@@ -501,8 +501,8 @@ export async function start({ startAt = null } = {}) {
     ignited = true;
     lenis.stop();
     if (run.span < 0.005) { setTimeout(() => toOverview(), 250); return; }
-    const duration = clamp(1.4 + 3 * run.span, 1.4, 4.4);   // about 4 s for the whole road
-    run.tween = gsap.to(run, { t: 1, duration, ease: 'power2.inOut', onComplete: () => setTimeout(() => toOverview(), 650) });
+    const duration = clamp(1 + 1.6 * run.span, 1, 2.6);   // a skip stays quick: under 3 s for the whole road
+    run.tween = gsap.to(run, { t: 1, duration, ease: 'power2.inOut', onComplete: () => setTimeout(() => toOverview(), 400) });
   }
   // Esc during the run: straight to the finish
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && mode === 'skip' && run.tween) run.tween.progress(1); });
@@ -531,7 +531,7 @@ export async function start({ startAt = null } = {}) {
       gsap.set(kids, { clearProps: 'transform,opacity' });
       st.on = false; st.live = false; st.dirty = true; st.extra = undefined; st.svh = undefined;
     });
-    if (push) history.pushState({ datum: 'overview' }, '', `/overview.html${at ? `#${stops[at].el.id}` : ''}`);
+    if (push) showView('overview', at ? `#${stops[at].el.id}` : '');
     takeBtn.hidden = false;
     lenis.start();
     lenis.resize();
@@ -552,7 +552,7 @@ export async function start({ startAt = null } = {}) {
     root.classList.remove('still-mode', 'after-drive');
     root.classList.add('drive');
     mode = 'drive';
-    if (push) history.pushState({ datum: 'drive' }, '', '/');
+    if (push) showView('drive');
     measure();
     lenis.resize();
     lenis.scrollTo(knots[at].mid + (at ? vh * 0.02 : 0), { immediate: true, force: true });

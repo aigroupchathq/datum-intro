@@ -261,8 +261,8 @@
 
 /* ---------- the whole site on one page (/overview.html, or after "Skip the drive") ---------- */
 .still-mode .stop{scroll-margin-top:calc(var(--top-h,64px) + 16px)}
-/* after the run, the road stays parked behind the page, dimmed */
-.still-mode.after-drive .world{display:block;opacity:.3}
+/* after the run, the road stays parked behind the page, dimmed well below the text (its lit signs must not read through the cards) */
+.still-mode.after-drive .world{display:block;opacity:.16}
 .still-mode.after-drive main,.still-mode.after-drive footer{position:relative;z-index:2}
 .still-mode.after-drive footer{background:#050505}
 /* the fade between the road and the page */
@@ -306,3 +306,5 @@
   .top .menu[open] .menu-sheet{animation:menu-in .22s ease-out}
   @keyframes menu-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 }
+/* on a phone the column fills the screen, so the parked road sits fainter still */
+@media (max-width:759px){.still-mode.after-drive .world{opacity:.1}}

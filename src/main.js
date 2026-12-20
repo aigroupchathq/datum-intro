@@ -1,6 +1,6 @@
 import './styles/road.css';
 import './sound.js';   // optional engine sound for REV: a tiny toggle; the synth loads on first use
-import { isOverviewPath, sectionInView } from './view.js';
+import { isOverviewPath, sectionInView, showView } from './view.js';
 
 const html = document.documentElement;
 const take = document.querySelector('.take-drive');
@@ -17,7 +17,7 @@ if (html.classList.contains('drive')) {
   take.addEventListener('click', () => {
     const at = sectionInView();
     take.hidden = true;
-    if (isOverviewPath()) history.pushState({ datum: 'drive' }, '', '/');
+    if (isOverviewPath()) showView('drive');
     html.classList.replace('still-mode', 'drive');
     import('./drive.js').then((m) => m.start({ startAt: at })).catch(fallBack);
   }, { once: true });
