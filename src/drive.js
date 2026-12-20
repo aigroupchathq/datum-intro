@@ -59,6 +59,7 @@ export async function start({ startAt = null } = {}) {
   const mobile = matchMedia('(max-width: 1023px)').matches;   // phones and small tablets: words at the foot of the screen
   const canvas = document.getElementById('world');
   const ignition = document.getElementById('ignition');
+  let dead = false;   // set by standDown(): the road gave way to the calm page, and touches nothing more
 
   // Signs are hand-lettered on canvases, so wait for the site's fonts first.
   try {
@@ -227,6 +228,7 @@ export async function start({ startAt = null } = {}) {
   let headB = 0;
   const setHead = (b) => { headB = b; document.documentElement.style.setProperty('--top-h', `${b}px`); };
   function measure() {
+    if (dead) return;
     setHead(headBottom());
     if (mode === 'overview') { sizeCanvas(); return; }
     // phones: the small viewport, so the address bar showing or hiding moves nothing
@@ -567,7 +569,38 @@ export async function start({ startAt = null } = {}) {
     else if (!isOverviewPath() && mode === 'overview') toDrive({ push: false });
   });
 
+  // The road never strands anyone. If a frame throws, or the page gave up waiting for the first
+  // frame (index.html, main.js), the road stands down and the calm page takes over: every word is in the HTML.
+  function standDown(err) {
+    if (dead) return;
+    dead = true;
+    mode = 'off';
+    if (err) console.error(err);
+    sizes.disconnect();
+    removeEventListener('resize', remeasure);
+    run.tween?.kill();
+    try { lenis.destroy(); } catch (e) { /* already gone */ }
+    const root = document.documentElement;
+    root.classList.remove('drive', 'after-drive');
+    root.classList.add('still-mode');
+    stops.forEach((st) => {
+      st.el.style.minHeight = ''; st.el.style.paddingTop = '';
+      Object.assign(st.card.style, { top: '', opacity: '', transform: '' });
+      st.card.classList.remove('on', 'live');
+      const kids = st.card.querySelectorAll(':scope > *');
+      gsap.killTweensOf(kids);
+      gsap.set(kids, { clearProps: 'transform,opacity' });
+    });
+    ignition?.remove();
+    try { renderer.dispose(); } catch (e) { /* nothing to free */ }
+  }
   function frame(time) {
+    if (dead) return;
+    if (window.datumDriveGaveUp) { standDown(); return; }
+    try { step(time); } catch (err) { standDown(err); }
+  }
+
+  function step(time) {
     lenis.raf(time);
     const dt = Math.min(clock.getDelta(), 0.05);
     const s = lenis.scroll ?? scrollY;
@@ -820,6 +853,7 @@ export async function start({ startAt = null } = {}) {
       first = false;
       ignition?.classList.add('done');
       setTimeout(() => ignition?.remove(), 900);
+      if (!window.datumDriveReady) { window.datumDriveReady = true; dispatchEvent(new Event('datum:drive-ready')); }
     }
     requestAnimationFrame(frame);
   }
