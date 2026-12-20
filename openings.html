@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Datum Atelier: three openings (prototype)</title>
+<meta name="robots" content="noindex">
+<link rel="preload" href="/fonts/Archivo-wdth-latin.woff2" as="font" type="font/woff2" crossorigin>
+<script>document.documentElement.classList.add('js');
+  /* if the 3D cannot start (no WebGL, a script that failed to load), the words still show */
+  setTimeout(function(){if(!window.__wordsOn)document.documentElement.classList.remove('js');},2500);</script>
+<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="/src/proto/openings.css">
+</head>
+<body>
+<header class="top has-menu">
+  <div class="wrap top-row">
+    <a class="brand" href="/" aria-current="page">DATUM <small>ATELIER</small></a>
+    <nav class="nav nav-desk" aria-label="Primary"><a href="/record.html">The record</a><a href="/keepers.html">Keepers</a><a href="/workshops.html">Workshops</a><a href="/buyers.html">Buyers</a><a href="/partners.html">Partners</a></nav>
+    <div class="top-right">
+      <a class="btn primary sm invite-btn" href="/invite.html"><span class="w">Request an invitation</span><span class="n">Invitation</span></a>
+      <details class="menu"><summary>Menu</summary></details>
+    </div>
+  </div>
+</header>
+
+<canvas id="world" aria-hidden="true"></canvas>
+<div class="o-marks" aria-hidden="true"></div>
+
+<!-- Ignition: the instrument cluster of the 1991 coupé, drawn in SVG (on screen at first paint, no 3D needed) -->
+<div class="o-dash" aria-hidden="true">
+  <svg viewBox="0 0 1000 360" preserveAspectRatio="xMidYMax slice">
+    <defs>
+      <radialGradient id="faceG" cx="50%" cy="42%" r="60%"><stop offset="0" stop-color="#0d0f12"/><stop offset="1" stop-color="#050607"/></radialGradient>
+      <linearGradient id="bezelG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3d44"/><stop offset=".5" stop-color="#15171b"/><stop offset="1" stop-color="#0a0b0d"/></linearGradient>
+      <linearGradient id="dashG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0b0d"/><stop offset=".12" stop-color="#040405"/><stop offset="1" stop-color="#020203"/></linearGradient>
+      <clipPath id="odoClip"><rect x="-75" y="-17" width="150" height="34" rx="2"/></clipPath>
+    </defs>
+    <path class="dashtop" d="M-400 360 L-400 118 C 80 96, 280 84, 500 84 C 720 84, 920 96, 1400 118 L1400 360 Z" fill="url(#dashG)"/>
+    <path d="M-400 118 C 80 96, 280 84, 500 84 C 720 84, 920 96, 1400 118" fill="none" stroke="#25272c" stroke-width="1.5"/>
+    <g class="dial" data-kind="speed" transform="translate(272 322)">
+      <circle r="214" fill="url(#bezelG)"/><circle r="203" fill="url(#faceG)"/>
+      <g class="ticks"></g><g class="nums"></g>
+      <text class="unit" y="-62">MPH</text>
+      <g class="odo" transform="translate(0 68)">
+        <rect x="-77" y="-19" width="154" height="38" rx="3" fill="#000" stroke="#2a2c31"/>
+        <g clip-path="url(#odoClip)">
+          <text class="odo-d" x="-62.5">0</text><text class="odo-d" x="-37.5">6</text><text class="odo-d" x="-12.5">4</text><text class="odo-d" x="12.5">2</text><text class="odo-d" x="37.5">1</text>
+          <g class="odo-roll"><text class="odo-d last" x="62.5" y="0">9</text><text class="odo-d last" x="62.5" y="36">0</text></g>
+        </g>
+        <text class="odo-u" y="40">MILES</text>
+      </g>
+      <g class="needle"><path d="M-5 26 L-1.6 -178 L1.6 -178 L5 26 Z"/></g>
+      <circle r="17" fill="#0b0c0e" stroke="#2c2e33" stroke-width="2"/>
+    </g>
+    <g class="dial" data-kind="revs" transform="translate(728 322)">
+      <circle r="214" fill="url(#bezelG)"/><circle r="203" fill="url(#faceG)"/>
+      <g class="ticks"></g><g class="nums"></g>
+      <text class="unit" y="-62">×1000 r/min</text>
+      <g class="needle"><path d="M-5 26 L-1.6 -178 L1.6 -178 L5 26 Z"/></g>
+      <circle r="17" fill="#0b0c0e" stroke="#2c2e33" stroke-width="2"/>
+    </g>
+    <g class="lamps" transform="translate(500 214)">
+      <g class="lamp red" transform="translate(-54 0)" data-on="0.25" data-off="1.62"><rect x="-13" y="-8" width="26" height="17" rx="1.5"/><path d="M-8 -8 v-4 h5 v4 M3 -8 v-4 h5 v4 M-9 1 h6 M-6 -2 v6 M3 1 h6"/></g>
+      <g class="lamp red" transform="translate(-18 0)" data-on="0.25" data-off="1.58"><path d="M-14 4 h17 l8 -8 l5 2 M-14 4 v-7 h4 l3 -3 h7 l3 3 h3 v7 M13 4 v3"/></g>
+      <g class="lamp red" transform="translate(18 0)" data-on="0.25" data-off="1.66"><circle r="9"/><path d="M0 -5 v6 M0 4 v1.5 M-13 -7 a 15 15 0 0 0 0 14 M13 -7 a 15 15 0 0 1 0 14"/></g>
+      <g class="lamp amber" transform="translate(54 0)" data-on="0.25" data-off="1.54"><path d="M-12 -6 h5 v-3 h10 v3 h4 l3 3 h3 v-2 h2 v10 h-2 v-2 h-3 l-3 4 h-12 l-3 -3 h-4 Z"/></g>
+      <g class="lamp blue" transform="translate(0 30)" data-on="1.74" data-off="99"><path d="M-2 -7 c 9 0 9 14 0 14 Z M-6 -6 h-9 M-6 -2 h-9 M-6 2 h-9 M-6 6 h-9"/></g>
+    </g>
+  </svg>
+</div>
+
+<main>
+  <section class="o-title">
+    <h1><span>Keep your car’s history.</span> <span>Choose what passes on.</span></h1>
+  </section>
+  <div class="o-foot">
+    <p class="o-sub">Services, mileage and drives, in one record on your phone.</p>
+    <a class="o-act" href="/record.html">Explore a sample record<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+  </div>
+</main>
+<!-- Preview only: switch between the three openings, replay, and go on to the drive -->
+<nav class="pv" aria-label="Preview">
+  <p class="pv-credit">Car: <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept">Car Concept</a> by Eric Chadwick,<br>&copy; 2024 Darmstadt Graphics Group GmbH, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+  <div class="pv-mid">
+    <div class="pv-pick" role="group" aria-label="Opening">
+      <a href="#lights" data-o="lights"><span class="w">Lights on</span><span class="n">Lights</span></a>
+      <a href="#ignition" data-o="ignition">Ignition</a>
+      <a href="#aerial" data-o="aerial"><span class="w">From above</span><span class="n">Above</span></a>
+    </div>
+    <button type="button" class="pv-replay" aria-label="Replay"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span class="w">Replay</span></button>
+  </div>
+  <a class="pv-go" href="/">Full drive<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a>
+</nav>
+<script type="module">
+  // the cluster's scales, drawn once
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (n, a) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  const at = (v, r) => { const a = (-135 + 270 * v) * Math.PI / 180; return [Math.sin(a) * r, -Math.cos(a) * r]; };
+  for (const d of document.querySelectorAll('.o-dash .dial')) {
+    const speed = d.dataset.kind === 'speed', ticks = d.querySelector('.ticks'), nums = d.querySelector('.nums');
+    const max = speed ? 160 : 8, minor = speed ? 32 : 16, major = speed ? 8 : 8;
+    if (!speed) {   // the red line, 6.5 to 8
+      const [x0, y0] = at(6.5 / 8, 186), [x1, y1] = at(1, 186);
+      ticks.appendChild(el('path', { d: `M${x0} ${y0} A186 186 0 0 1 ${x1} ${y1}`, class: 'red', fill: 'none', 'stroke-width': 9 }));
+    }
+    for (let i = 0; i <= minor; i++) {
+      const v = i / minor, big = i % (minor / major) === 0;
+      const [x0, y0] = at(v, big ? 166 : 176), [x1, y1] = at(v, 191);
+      ticks.appendChild(el('line', { x1: x0, y1: y0, x2: x1, y2: y1, 'stroke-width': big ? 3.2 : 1.6, class: !speed && v > 6.5 / 8 ? 'tick hot' : 'tick' }));
+    }
+    for (let i = 0; i <= major; i++) {
+      const v = i / major, [x, y] = at(v, 138);
+      const t = el('text', { x, y: y + 9, class: 'num' }); t.textContent = speed ? String(Math.round(v * max)) : String(Math.round(v * max)); nums.appendChild(t);
+    }
+  }
+</script>
+<script type="module" src="/src/proto/openings.js"></script>
+</body>
+</html>
