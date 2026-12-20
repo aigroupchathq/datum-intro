@@ -7,7 +7,7 @@ import { buildRoad, buildLand, buildTrees, buildWalls } from './scene/land.js';
 import { buildProps } from './scene/props.js';
 import { buildCar } from './scene/car.js';
 import { makePost } from './post.js';
-import { nightEnvironment } from './scene/night-env.js';
+import { nightEnvironment, lendEnvironment } from './scene/night-env.js';
 import { isOverviewPath, sectionInView } from './view.js';
 
 const clamp = THREE.MathUtils.clamp;
@@ -142,6 +142,7 @@ export async function start({ startAt = null } = {}) {
   const preview = tryCar && /^\/[\w\-/.]+\.glb$/.test(tryCar) && !tryCar.includes('..');
   const model = preview ? tryCar : canvas.dataset.car || null;
   const car = buildCar({ model, modelYaw: parseFloat(preview ? q.get('yaw') : canvas.dataset.carYaw) || 0 });
+  lendEnvironment(car.group, scene.environment);
   scene.add(car.group);
   // shadows: solid things cast them; the land, road and aprons receive them
   scene.traverse((o) => {

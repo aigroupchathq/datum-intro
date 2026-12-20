@@ -287,3 +287,22 @@
 .instrument-sound.is-on{color:var(--text);border-color:var(--c-line)}
 .instrument-sound.is-on .on{display:inline}
 .instrument-sound.is-on .off{display:none}
+
+/* Phones: one header row. The links live behind Menu, a sheet that drops from the header. */
+.top .menu{display:none}
+@media (max-width:959px){
+  .top.has-menu .status{display:none}
+  .top .menu{display:block}
+  .top .menu summary{list-style:none;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--hair2);border-radius:999px;font:600 14px/1 var(--sans);color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .top .menu summary::-webkit-details-marker{display:none}
+  .top .menu summary:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .top .menu[open] summary{background:var(--text);color:var(--bg);border-color:var(--text)}
+  .menu-sheet{position:fixed;left:0;right:0;top:64px;display:grid;padding:8px 20px 22px;background:var(--bg);border-bottom:1px solid var(--hair);box-shadow:0 40px 80px rgba(0,0,0,.6);max-height:calc(100dvh - 64px);overflow:auto}
+  .menu-sheet a{display:flex;align-items:center;min-height:56px;font:600 22px/1 var(--display);letter-spacing:-.01em;color:var(--text);text-decoration:none;border-bottom:1px solid var(--hair)}
+  .top .menu-sheet .btn{display:flex;justify-content:center;min-height:52px;margin-top:18px;font:600 16px/1 var(--sans);border-bottom:0}
+  .menu-note{margin:14px 0 0;font-size:14px;color:var(--sec);text-align:center}
+}
+@media (max-width:959px) and (prefers-reduced-motion:no-preference){
+  .top .menu[open] .menu-sheet{animation:menu-in .22s ease-out}
+  @keyframes menu-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+}

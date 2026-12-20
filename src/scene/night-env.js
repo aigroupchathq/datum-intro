@@ -30,3 +30,15 @@ export function nightEnvironment(renderer) {
   pm.dispose();
   return tex;
 }
+
+/* A scene's environment lights every material at scene.environmentIntensity and ignores each one's
+   own envMapIntensity. Lending the map to a model's materials directly lets lacquer, glass and chrome
+   each take their own share of it; k scales the lot for a given scene. */
+export function lendEnvironment(root, tex, k = 1) {
+  root.traverse((o) => {
+    for (const m of [].concat(o.material || [])) {
+      if (!m.isMeshStandardMaterial || m.envMap || m.userData.envLent) continue;
+      m.envMap = tex; m.envMapIntensity *= k; m.userData.envLent = true; m.needsUpdate = true;
+    }
+  });
+}

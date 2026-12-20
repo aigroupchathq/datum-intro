@@ -22,3 +22,13 @@ if (html.classList.contains('drive')) {
     import('./drive.js').then((m) => m.start({ startAt: at })).catch(fallBack);
   }, { once: true });
 }
+
+// the phone menu closes on a tap outside it, on Escape, and when the page grows to desktop width
+{
+  const menu = document.querySelector('.top .menu');
+  if (menu) {
+    addEventListener('click', (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); } });
+    matchMedia('(min-width:960px)').addEventListener('change', (m) => { if (m.matches) menu.open = false; });
+  }
+}

@@ -145,8 +145,11 @@ function ribbon(samples, width, cross, off = 0.003) {
     pos.push(...q.clone().addScaledVector(c, -width / 2).toArray(), ...q.clone().addScaledVector(c, width / 2).toArray());
   }
   for (let i = 0; i < samples.length - 1; i++) { const a = i * 2; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+  // u runs along the strip (0 at its first sample), v across it, so a strip can carry a texture
+  const uv = samples.flatMap((_, i) => { const u = i / Math.max(1, samples.length - 1); return [u, 0, u, 1]; });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
   // face outwards, along the panel
@@ -158,6 +161,35 @@ function ribbon(samples, width, cross, off = 0.003) {
   return g;
 }
 const span = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => lerp(a, b, i / n));
+
+/* Lamp glass, drawn once on a small canvas. Headlamps: two lit cells, dipped and main, under a
+   fluted cover. u runs from the inner end of the lamp to the outer. */
+function lensTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#3a3733'; g.fillRect(0, 0, 256, 64);
+  for (const [x0, x1] of [[10, 118], [132, 246]]) {
+    const cx = (x0 + x1) / 2, r = g.createRadialGradient(cx, 32, 2, cx, 32, (x1 - x0) * 0.62);
+    r.addColorStop(0, '#ffffff'); r.addColorStop(0.45, '#f3ead8'); r.addColorStop(1, '#8d867a');
+    g.fillStyle = r; g.beginPath(); if (g.roundRect) g.roundRect(x0, 9, x1 - x0, 46, 10); else g.rect(x0, 9, x1 - x0, 46); g.fill();
+  }
+  g.fillStyle = 'rgba(0,0,0,.13)';
+  for (let y = 4; y < 64; y += 6) g.fillRect(0, y, 256, 2);         // the fluting of the cover
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+/* The tail band: fine vertical ribs, brightest at the outer ends where the stop lamps sit,
+   and a darker run across the middle. */
+function tailTexture() {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 32;
+  const g = c.getContext('2d');
+  const run = g.createLinearGradient(0, 0, 512, 0);
+  run.addColorStop(0, '#ffffff'); run.addColorStop(0.2, '#e6e6e6'); run.addColorStop(0.32, '#7a7a7a');
+  run.addColorStop(0.68, '#7a7a7a'); run.addColorStop(0.8, '#e6e6e6'); run.addColorStop(1, '#ffffff');
+  g.fillStyle = run; g.fillRect(0, 0, 512, 32);
+  g.fillStyle = 'rgba(0,0,0,.35)';
+  for (let x = 0; x < 512; x += 8) g.fillRect(x, 0, 2, 32);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
 
 function wheel(paintless) {
   const g = new THREE.Group();
@@ -200,11 +232,11 @@ export function buildCoupe() {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vDark;')
       .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.rgb *= 1. - .93 * smoothstep(.15, .6, vDark);');
   };
-  const glass = new THREE.MeshPhysicalMaterial({ color: '#050608', metalness: 0.2, roughness: 0.06, clearcoat: 1, envMapIntensity: 1.1 });
+  const glass = new THREE.MeshPhysicalMaterial({ color: '#050608', metalness: 0.2, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 0.14 });
   const trim = new THREE.MeshStandardMaterial({ color: '#0d0d10', roughness: 0.55, metalness: 0.2 });
   const chrome = new THREE.MeshStandardMaterial({ color: '#c9ccd3', metalness: 1, roughness: 0.18 });
-  const lampMat = new THREE.MeshBasicMaterial({ color: '#fff4dc', toneMapped: false });
-  const tailMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff1f3a').multiplyScalar(1.4), toneMapped: false });
+  const lampMat = new THREE.MeshBasicMaterial({ color: '#fff4dc', map: lensTexture(), toneMapped: false });
+  const tailMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff1f3a').multiplyScalar(1.4), map: tailTexture(), toneMapped: false });
 
   const bodyMesh = new THREE.Mesh(bodyGeometry(), paint);
   group.add(bodyMesh);

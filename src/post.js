@@ -25,11 +25,26 @@ const Grade = {
     }`,
 };
 
-export function makePost(renderer, scene, cam, { mobile }) {
+/* Glints of a lamp on lacquer or glass can be hundreds of times brighter than white. Held to a few
+   times white they still sparkle, but they no longer bloom into blocks. Hue is kept: the colour scales as one. */
+const Clamp = {
+  uniforms: { tDiffuse: { value: null }, uMax: { value: 4 } },
+  vertexShader: Grade.vertexShader,
+  fragmentShader: /* glsl */`
+    uniform sampler2D tDiffuse; uniform float uMax; varying vec2 vUv;
+    void main(){
+      vec4 c = texture2D(tDiffuse, vUv);
+      float m = max(c.r, max(c.g, c.b));
+      gl_FragColor = vec4(c.rgb * min(1., uMax / max(m, 1e-4)), c.a);
+    }`,
+};
+
+export function makePost(renderer, scene, cam, { mobile, bloom = null, threshold = 0.74 } = {}) {
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, cam));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), mobile ? 0.7 : 0.8, 0.55, 0.74);
-  composer.addPass(bloom);
+  composer.addPass(new ShaderPass(Clamp));
+  const bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), bloom ?? (mobile ? 0.7 : 0.8), 0.55, threshold);
+  composer.addPass(bloomPass);
   const grade = new ShaderPass(Grade);
   grade.uniforms.uGrain.value = mobile ? 0.018 : 0.026;
   composer.addPass(grade);
