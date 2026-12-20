@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { frameAt, addFlatStrip, ROAD_HALF } from './path.js';
-import { solid, fill, inkLines, label, roadMaterial, INK, CRIMSON, wordmarkSign, diamond, inkMaterial, fatLine, fatSegments, VIEW, readFrom } from './ink.js';
+import { solid, fill, inkLines, label, roadMaterial, INK, CRIMSON, diamond, inkMaterial, fatSegments, VIEW, readFrom } from './ink.js';
 
 /* The stops along the road. Each is built in the road's local frame at its point,
    on the side of the road away from the card, so the card never hides it.
@@ -52,28 +52,11 @@ export function buildProps(scene, stops) {
   const api = { dial: null, anchors: {} };
   const anchor = (id, p) => { api.anchors[id] = p.clone(); };
 
-  /* 0 · The garage: the car waits inside, door up, a drawing more than a building */
+  /* 0 · The start. v8: the drive opens behind the car on the open road (the Lights on opening), so the
+     garage it used to wait in is gone; its apron stays as the flat ground at the road's end. */
   {
     frameAt(0, f);
-    const g = new THREE.Group();
     const at = f.pos.clone().addScaledVector(f.flat, -0.6);
-    g.position.copy(at); g.rotation.y = Math.atan2(f.flat.x, f.flat.z);
-    const wallGeo = new THREE.BoxGeometry(0.25, 3.2, 8);
-    for (const x of [-3.4, 3.4]) { const w = solid(wallGeo, '#121215'); w.position.set(x, 1.6, -1); g.add(w); }
-    const back = solid(new THREE.BoxGeometry(7, 3.2, 0.25), '#121215'); back.position.set(0, 1.6, -5); g.add(back);
-    // roof drawn only in ink, so we can see in
-    const roof = new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(-3.5, 3.2, 3), new THREE.Vector3(0, 4.6, 3), new THREE.Vector3(3.5, 3.2, 3),
-    ]);
-    const roofInk = inkMaterial({ opacity: .75, width: .95 });
-    for (const z of [3, -5]) {
-      const l = fatLine([new THREE.Vector3(-3.5, 3.2, 3), new THREE.Vector3(0, 4.6, 3), new THREE.Vector3(3.5, 3.2, 3)], roofInk);
-      l.position.z = z - 3; g.add(l);
-    }
-    g.add(fatLine([new THREE.Vector3(0, 4.6, 0), new THREE.Vector3(0, 4.6, -8)], inkMaterial({ opacity: .5, width: .9 })));
-    const sign = wordmarkSign({ width: 5.0 });   // proposed: the approved wordmark, not a third style
-    sign.position.set(0, 4.2, 0.4); g.add(sign);
-    root.add(g);
     anchor('garage', at);
     addFlatStrip(at.clone().addScaledVector(f.flat, -5), at.clone(), 3.6, f.pos.y);
   }

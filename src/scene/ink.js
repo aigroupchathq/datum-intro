@@ -14,6 +14,11 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 export const INK = new THREE.Color('#E9E3D3');
 export const CRIMSON = new THREE.Color('#C8102E');
 export const BG = new THREE.Color('#05070b');
+/* The night of the Lights on opening, kept for the whole drive: a near-black zenith, a deep blue
+   horizon behind the hills, and a haze a shade lighter than the ground for the distance. */
+export const ZENITH = new THREE.Color('#03050a');
+export const HORIZON = new THREE.Color('#161d2b');
+export const HAZE = new THREE.Color('#0b0f17');
 
 export const shared = {
   uCarPos: { value: new THREE.Vector3() },
@@ -22,12 +27,17 @@ export const shared = {
   uFogNear: { value: 50 },
   uFogFar: { value: 120 },
   uTime: { value: 0 },
+  // the opening: how much of the night is lit (0 black, 1 moonlit), and how much of the pen work shows
+  uWorld: { value: 1 },
+  uInk: { value: 1 },
+  uHaze: { value: new THREE.Vector3(11 / 255, 15 / 255, 23 / 255) },   // HAZE, in the shaders' own (sRGB) terms
 };
 
 /* Fake headlights + fog, shared by the custom ground and road shaders. */
 const common = /* glsl */`
   uniform vec3 uCarPos; uniform vec3 uCarDir; uniform float uBeam;
   uniform float uFogNear; uniform float uFogFar;
+  uniform float uWorld; uniform float uInk; uniform vec3 uHaze;
   varying vec3 vW; varying float vDepth;
   float beam(vec3 w){
     vec2 d = w.xz - uCarPos.xz; float dist = length(d);
@@ -36,7 +46,7 @@ const common = /* glsl */`
          + uBeam * .35 * smoothstep(5., 0., dist);
   }
   float lineAA(float v, float w){ float fw = fwidth(v); if (fw < 1e-4) return 0.; float f = abs(fract(v - .5) - .5) / fw; return 1. - clamp(f / w, 0., 1.); }
-  vec3 fogMix(vec3 c){ return mix(c, vec3(.018,.022,.032), smoothstep(uFogNear, uFogFar, vDepth)); }
+  vec3 fogMix(vec3 c){ return mix(c, uHaze, smoothstep(uFogNear, uFogFar, vDepth)); }
   vec4 outLin(vec3 c){ return vec4(pow(max(c, 0.), vec3(2.2)), 1.); }
 `;
 const vert = /* glsl */`
@@ -100,7 +110,7 @@ export function groundMaterial() {
         vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
         if (n.y < 0.) n = -n;
         float lit = clamp(dot(n, normalize(vec3(-.45, .8, -.35))), 0., 1.);
-        vec3 base = mix(vec3(.035,.036,.042), vec3(.115,.112,.118), lit) * (1. - .42 * sh);
+        vec3 base = mix(vec3(.035,.036,.042), vec3(.115,.112,.118), lit) * (1. - .42 * sh) * uWorld;
         // survey contours every 1.2 m, a heavier "index" line every 6 m
         float c = lineAA(vW.y / 1.2, 1.0) * .22 + lineAA(vW.y / 6.0, 1.2) * .22;
         // hatching only in shadow
@@ -108,7 +118,7 @@ export function groundMaterial() {
         float h1 = lineAA((vW.x + vW.z) * .9, .9) * smoothstep(.42, .62, dark);
         float h2 = lineAA((vW.x - vW.z) * .9, .9) * smoothstep(.62, .8, dark);
         vec3 ink = vec3(.913,.89,.827);
-        vec3 col = base + ink * (c + (h1 + h2) * .10);
+        vec3 col = base + ink * (c + (h1 + h2) * .10) * uWorld * uInk;
         col += vec3(1., .86, .62) * beam(vW) * .22;
         gl_FragColor = outLin(fogMix(col));
       }`,
@@ -133,12 +143,14 @@ export function roadMaterial({ edges = false } = {}) {
         col += (vnoise(vW.xz * 1.3) - .5) * .03 + (vnoise(vW.xz * 7.) - .5) * .02;
         col *= 1. - .07 * smoothstep(.7, .74, vnoise(vW.xz * .17 + 3.1));
         col *= 1. - .5 * sh;
-        col += vec3(.913,.89,.827) * lineAA((vW.x + vW.z) * .9, .9) * sh * .06;
+        col += vec3(.913,.89,.827) * lineAA((vW.x + vW.z) * .9, .9) * sh * .06 * uInk;
+        float seen = max(uWorld, beam(vW) * .9);
+        col *= seen;
         #ifdef USE_V
         // white edge lines, as on a British B-road
         float av = abs(vV), fw = max(fwidth(av), 1e-4);
         float e = smoothstep(.835 - fw, .835 + fw, av) - smoothstep(.885 - fw, .885 + fw, av);
-        col = mix(col, vec3(.78,.76,.7) * (1. - .45 * sh), e * .42);
+        col = mix(col, vec3(.78,.76,.7) * (1. - .45 * sh) * max(uWorld, beam(vW) * 1.4), e * .42);
         #endif
         col += vec3(1., .88, .66) * beam(vW) * .45;
         gl_FragColor = outLin(fogMix(col));
@@ -148,7 +160,7 @@ export function roadMaterial({ edges = false } = {}) {
 
 /* The centre line. Ahead of the car: pale ink dashes. Behind it: a solid crimson life line,
    drawn as you travel, like the record keeping every mile. */
-export const lifeLine = { uProgress: { value: 0 } };
+export const lifeLine = { uProgress: { value: 0 }, uFrom: { value: 0 } };
 export function centreLineMaterial() {
   return new THREE.ShaderMaterial({
     defines: { USE_U: 1 },
@@ -156,14 +168,14 @@ export function centreLineMaterial() {
     vertexShader: vert,
     fragmentShader: /* glsl */`
       ${common}
-      uniform float uProgress; uniform float uLen; uniform vec2 uQuiet; varying float vU;
+      uniform float uProgress; uniform float uFrom; uniform float uLen; uniform vec2 uQuiet; varying float vU;
       void main(){
-        float behind = step(vU, uProgress);
+        float behind = step(uFrom, vU) * step(vU, uProgress);
         float dash = step(.5, fract(vU * uLen / 3.2));
         // proposed: no dashes ahead through painted words (uQuiet); the crimson line behind the car always shows
         float quiet = step(uQuiet.x, vU) * step(vU, uQuiet.y);
         if (behind < .5 && (dash < .5 || quiet > .5)) discard;
-        vec3 ink = vec3(.913,.89,.827) * .75 + beam(vW) * .3;
+        vec3 ink = vec3(.913,.89,.827) * .75 * max(uWorld, beam(vW)) + beam(vW) * .3;
         vec3 col = mix(ink, vec3(.85,.07,.18), behind);
         gl_FragColor = outLin(fogMix(col));
       }`,
