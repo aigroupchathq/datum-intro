@@ -1,5 +1,21 @@
-/* Datum Atelier, subpages: the life line.
-   Decorative only. Without it the pages read exactly the same.
+/* Datum Atelier, subpages.
+   The phone menu closes on a tap outside it, on Escape, and when the page grows to desktop
+   width, as on the home page. */
+(function () {
+  var menu = document.querySelector('.top .menu');
+  if (!menu) return;
+  document.addEventListener('click', function (e) { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); }
+  });
+  if (window.matchMedia) {
+    var wide = matchMedia('(min-width:960px)');
+    var shut = function (m) { if (m.matches) menu.open = false; };
+    if (wide.addEventListener) wide.addEventListener('change', shut); else if (wide.addListener) wide.addListener(shut);
+  }
+})();
+
+/* The life line. Decorative only. Without it the pages read exactly the same.
    The spine fills crimson behind the reader, the way the homepage's road keeps a crimson line
    behind the car, and each entry's marker lights as you reach it. */
 (function () {

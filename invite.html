@@ -19,37 +19,41 @@
 <meta property="og:image" content="https://datumatelier.uk/assets/hero/og-datum-1200x630.jpg">
 <meta property="og:locale" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="/fonts/Archivo-Var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Archivo-wdth-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/Inter-Var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=05cf0f3388">
-<link rel="stylesheet" href="/pages.css?v=feab79946a">
+<link rel="stylesheet" href="/site.css?v=c3e535145b">
+<link rel="stylesheet" href="/pages.css?v=d22f11bce5">
 <script>(function(){var d=document.documentElement;if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;d.classList.add('sp-motion');setTimeout(function(){if(!window.spReady)d.classList.remove('sp-motion')},3000)})();</script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
-<header class="top">
+<header class="top has-menu">
   <div class="wrap top-row">
     <a class="brand" href="/">DATUM <small>ATELIER</small></a>
     <nav class="nav nav-desk" aria-label="Primary"><a href="/record.html">The record</a><a href="/keepers.html">Keepers</a><a href="/workshops.html">Workshops</a><a href="/buyers.html">Buyers</a><a href="/partners.html">Partners</a></nav>
     <div class="top-right">
-      <span class="status">In development</span>
-      <a class="btn primary sm" href="/invite.html">Request an invitation</a>
+      <a class="btn primary sm invite-btn" href="/invite.html" aria-current="page"><span class="w">Request an invitation</span><span class="n">Invitation</span></a>
+      <details class="menu">
+        <summary>Menu</summary>
+        <nav class="menu-sheet" aria-label="Primary, small screens"><a href="/record.html">The record</a><a href="/keepers.html">Keepers</a><a href="/workshops.html">Workshops</a><a href="/buyers.html">Buyers</a><a href="/partners.html">Partners</a></nav>
+      </details>
     </div>
   </div>
-  <div class="nav-row"><nav class="nav" aria-label="Primary, small screens"><a href="/record.html">The record</a><a href="/keepers.html">Keepers</a><a href="/workshops.html">Workshops</a><a href="/buyers.html">Buyers</a><a href="/partners.html">Partners</a><a href="/invite.html" aria-current="page">Invitation</a></nav></div>
 </header>
-<main id="main" tabindex="-1" class="wrap"><div class="spine">
-<section class="sec last">
+<main id="main" tabindex="-1">
+<section class="pg-hero has-art short">
+<picture class="pg-art"><source media="(max-width: 599px)" srcset="/assets/stills/garage-phone.webp" width="1200" height="960"><img src="/assets/stills/garage-1440.webp" srcset="/assets/stills/garage-1440.webp 1440w, /assets/stills/garage-2400.webp 2400w" sizes="100vw" width="2400" height="1067" alt="The Datum coupé at night, parked under a lit sign that reads Datum Atelier. An imagined car, drawn for this site." fetchpriority="high" decoding="async"></picture>
+<div class="wrap pg-words">
+  <p class="plate"><span class="rule" aria-hidden="true"></span>Invitation</p>
+  <h1>Request an invitation.</h1>
+  <p class="lede" id="invite-lede" data-live="We invite keepers and workshops in small groups, so we can talk to every one. We use your email only to arrange that.">This form is a preview. It does not send an invitation request or collect your details yet.</p>
+  <p class="note">Free while in development. Pricing will be published before anyone pays. <a href="/privacy.html">Privacy and site information</a></p>
+</div>
+</section>
+<div class="wrap"><div class="spine">
+<section class="sec last form-sec">
 <span class="mark" aria-hidden="true"></span>
-<div class="sec-head"><span class="label">Invitation</span>
-<h1>Request an invitation.</h1></div>
-<div class="sec-body"><div class="invite-grid">
-  <div>
-    <p class="lede" id="invite-lede" data-live="We invite keepers and workshops in small groups, so we can talk to every one. We use your email only to arrange that.">This form is a preview. It does not send an invitation request or collect your details yet.</p>
-    <p class="note">Free while in development. Pricing will be published before anyone pays.</p>
-    <p class="note prose"><a href="/privacy.html">Privacy and site information</a></p>
-  </div>
-  <form class="invite-form" id="invite-form" novalidate data-endpoint="/api/invite" data-sitekey="">
+<form class="invite-form" id="invite-form" novalidate data-endpoint="/api/invite" data-sitekey="">
     <div class="field">
       <label for="if-email">Email</label>
       <input id="if-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="254" placeholder="you@example.com" aria-describedby="if-email-err">
@@ -73,21 +77,22 @@
     <button class="btn primary" type="submit">Preview response</button>
     <p class="form-note" id="form-note" role="status" aria-live="polite">Preview only. Nothing leaves your device yet.</p>
   </form>
-</div></div>
 </section>
-</div></main>
+</div></div>
+</main>
 <footer><div class="wrap foot">
   <div>
     <a class="brand" href="/">DATUM <small>ATELIER</small></a>
     <p style="margin-top:10px">An independent project in development. Free while in development; pricing will be published before anyone pays.</p>
-    <p class="note">Datum is not a vehicle ownership registry, a government database or an inspection authority. Examples on this site are illustrative.</p>
+    <p class="note">Datum Atelier is not a vehicle ownership registry, a government database or an inspection authority. Examples on this site, the car on the road included, are illustrative.</p>
   </div>
   <div>
-    <nav class="foot-links" aria-label="Site information"><a href="/invite.html">Request an invitation</a><a href="/privacy.html">Privacy and site information</a></nav>
+    <nav class="foot-links" aria-label="Who it is for"><a href="/keepers.html">For keepers</a><a href="/workshops.html">For workshops</a><a href="/buyers.html">For buyers</a><a href="/partners.html">Clubs and press</a></nav>
+    <nav class="foot-links" aria-label="Site information" style="margin-top:8px"><a href="/invite.html">Request an invitation</a><a href="/privacy.html">Privacy and site information</a></nav>
     <p class="copy" style="margin-top:12px">Copyright &copy; 2026 Datum Atelier</p>
   </div>
 </div></footer>
 <script src="/invite.js?v=295c9d9cea" defer></script>
-<script src="/pages.js?v=8603fc2e9b" defer></script>
+<script src="/pages.js?v=b40d91a8f0" defer></script>
 </body>
 </html>
