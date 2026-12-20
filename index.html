@@ -40,7 +40,11 @@
     var q=new URLSearchParams(location.search);
     var all=/\/overview\.html$/.test(location.pathname);
     if(q.get('drive')==='1'){rm=false;all=false;} if(q.get('drive')==='0')ok=false;
-    d.classList.add(ok&&!rm&&!all?'drive':'still-mode');})();
+    d.classList.add(ok&&!rm&&!all?'drive':'still-mode');
+    /* Nobody is left on the loading screen: if the road has not drawn its first frame within 10 s
+       (its files failed to load, a slow connection, a slow graphics chip), the calm page takes over. */
+    if(d.classList.contains('drive'))setTimeout(function(){if(window.datumDriveReady)return;window.datumDriveGaveUp=true;
+      d.classList.remove('drive');d.classList.add('still-mode');var g=document.getElementById('ignition');if(g)g.parentNode.removeChild(g);},10000);})();
 </script>
 </head>
 <body>

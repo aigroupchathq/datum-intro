@@ -6,10 +6,24 @@ const html = document.documentElement;
 const take = document.querySelector('.take-drive');
 const fallBack = (err) => { console.error(err); html.classList.replace('drive', 'still-mode'); };
 
+/* Nobody is left on the loading screen. If the road has not drawn its first frame within 10 s
+   (a slow connection or a slow graphics chip), the calm page takes over; drive.js stands down
+   when it sees window.datumDriveGaveUp, and on any error in its loop. */
+const drive = (opts) => {
+  const watchdog = setTimeout(() => {
+    if (window.datumDriveReady || window.datumDriveGaveUp) return;   // index.html keeps the same watch on the first visit
+    window.datumDriveGaveUp = true;
+    document.getElementById('ignition')?.remove();
+    fallBack(new Error('The drive did not start within 10 s, so the page is shown without it.'));
+  }, 10000);
+  addEventListener('datum:drive-ready', () => clearTimeout(watchdog), { once: true });
+  import('./drive.js').then((m) => m.start(opts)).catch((err) => { clearTimeout(watchdog); fallBack(err); });
+};
+
 /* Only load the 3D drive when it will actually run.
    Reduced motion or no WebGL gets the same content as a calm page, with no 3D download. */
 if (html.classList.contains('drive')) {
-  import('./drive.js').then((m) => m.start()).catch(fallBack);
+  drive();
 } else if (take && html.hasAttribute('data-webgl')) {
   // The whole-page view (/overview.html, reduced motion or ?drive=0) offers the drive. The 3D
   // is fetched only if asked for, and the road opens at the section being read.
@@ -19,7 +33,7 @@ if (html.classList.contains('drive')) {
     take.hidden = true;
     if (isOverviewPath()) showView('drive');
     html.classList.replace('still-mode', 'drive');
-    import('./drive.js').then((m) => m.start({ startAt: at })).catch(fallBack);
+    drive({ startAt: at });
   }, { once: true });
 }
 
