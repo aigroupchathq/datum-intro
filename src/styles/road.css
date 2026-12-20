@@ -153,11 +153,13 @@
 /* Desktop: a column on the stop's side, over a fade from that edge (drive.js sets its opacity);
    the camera frames the car and its scenery in the rest of the screen. */
 @media (min-width:1024px){
-  :root{--col:540px;--gut:clamp(48px,6.5vw,112px)}
+  /* --gut is the page edge every page shares from 1024px (--edge in site.css, same formula): the header,
+     the route and the cards line up. --gut-f is its fluid part, which the side fade keeps as before. */
+  :root{--col:540px;--gut-f:clamp(48px,6.5vw,112px);--gut:max(var(--gut-f),calc(50vw - 608px))}
   .drive .stop{padding:0 var(--gut)}
   .drive .stop .card{width:var(--col);top:30vh}
   .drive .stop[data-side="right"] .card{margin-left:auto}
-  .drive .rd-side{display:block;position:fixed;top:0;bottom:0;width:calc(var(--col) + var(--gut) * 2 + 260px);z-index:1;pointer-events:none;opacity:0}
+  .drive .rd-side{display:block;position:fixed;top:0;bottom:0;width:calc(var(--col) + var(--gut) + var(--gut-f) + 260px);z-index:1;pointer-events:none;opacity:0}
   .drive .rd-side.l{left:0;background:linear-gradient(90deg,rgba(8,9,10,.94) 0,rgba(8,9,10,.9) calc(100% - 300px),rgba(8,9,10,0) 100%)}
   .drive .rd-side.r{right:0;background:linear-gradient(270deg,rgba(8,9,10,.94) 0,rgba(8,9,10,.9) calc(100% - 300px),rgba(8,9,10,0) 100%)}
   .rd-h{font-size:44px;line-height:1.04;margin:14px 0}
@@ -203,6 +205,7 @@
   .route a.here span{color:var(--text)}
 }
 @media (min-width:1024px) and (max-width:1279px){.route a span{visibility:hidden}.route a.here span{visibility:visible;overflow:visible}}
+@media (min-width:900px) and (max-width:1023px){.route{left:max(32px,env(safe-area-inset-left));right:max(32px,env(safe-area-inset-right))}}
 
 /* ---------- Skip the drive / Take the drive ----------
    Minimal, and never over the content: no plate or box, just a small inked diagram of what each
