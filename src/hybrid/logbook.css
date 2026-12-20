@@ -37,8 +37,11 @@ a{color:inherit}
 
 /* the opening shot */
 .opener{position:relative;height:100vh;height:100svh;min-height:560px;color:var(--cream);overflow:hidden}
-.opener-stage{position:absolute;inset:0}
-.opener-stage canvas{display:block;width:100%;height:100%}
+.opener-stage{position:absolute;inset:0;background:#05070b url(./poster-wide.webp) 50% 50%/auto 100% no-repeat}
+.opener-stage canvas{display:block;width:100%;height:100%;opacity:0;transition:opacity .9s ease}
+.opener-stage.live canvas{opacity:1}
+@media (max-width:759px){.opener-stage{background-image:url(./poster-phone.webp)}}
+@media (prefers-reduced-motion:reduce){.opener-stage canvas{transition:none}}
 .opener-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,7,11,.86) 0%,rgba(5,7,11,.45) 38%,rgba(5,7,11,0) 62%),linear-gradient(0deg,rgba(5,7,11,.7),rgba(5,7,11,0) 34%)}
 .opener-words{position:absolute;left:var(--pad);bottom:clamp(72px,14vh,150px);max-width:min(640px,46vw)}
 .eyebrow{display:flex;align-items:center;gap:10px;margin:0 0 18px;font:500 12px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:rgba(236,230,216,.78)}

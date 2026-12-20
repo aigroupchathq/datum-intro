@@ -7,7 +7,7 @@ import { makePost } from '../post.js';
    The Datum coupé waits on wet tarmac outside the atelier at night, lights on, the workshop
    door open and lit behind it. The camera breathes slowly; scrolling lifts it away as the
    paper of the Logbook slides up over the scene. Decorative: all words live in the HTML. */
-export function startOpener(canvas, { still = false } = {}) {
+export function startOpener(canvas, { still = false, onFirstFrame = null } = {}) {
   const phone = matchMedia('(max-width: 759px)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? 2 : 1.75));
@@ -123,13 +123,16 @@ export function startOpener(canvas, { still = false } = {}) {
   const base = new THREE.Vector3(S[0], S[1], S[2]), look = new THREE.Vector3(S[3], S[4], S[5]);
   atelier.rotation.y = Math.atan2(base.x - atelier.position.x, base.z - atelier.position.z);
   let lift = 0;
+  let t0 = null, drawn = false;
   function frame(t) {
-    const s = still ? 0 : t / 1000;
+    if (t0 === null) t0 = t;
+    const s = still ? 0 : (t - t0) / 1000;      // the breath starts from rest, so the first frame matches the poster
     const a = Math.sin(s * 0.12) * 0.03;          // a slow breath of a dolly
     cam.position.copy(base).applyAxisAngle(new THREE.Vector3(0, 1, 0), a);
     cam.position.y += lift * 6;
     cam.lookAt(look.x, look.y - lift * 0.8, look.z);
     post.render(t);
+    if (!drawn) { drawn = true; onFirstFrame?.(); }
   }
   // draw only while the opener is on screen: once the record is open the GPU rests
   let raf = 0, onScreen = true;
