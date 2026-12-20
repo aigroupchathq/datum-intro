@@ -4,9 +4,10 @@
    --c-line  #C8102E  lines, markers, display words 24px and up (3.39:1, large text and graphics only)
    --c-fill  #B3122E  fills behind white text (6.90:1)
    --c-text  #F0566A  small crimson text (5.93:1)
-   Type: 7 sizes (12 14 16 20 28 40 56), 3 weights (400 600 800). Monospace only for figures. One 6px radius. */
+   Type: Archivo (headings, with a width axis), Inter (text), IBM Plex Mono (figures and labels). No script or italic faces.
+   7 sizes (12 14 16 20 28 40 56), 3 weights (400 600 800). One 6px radius. */
 
-@font-face{font-family:"Archivo";font-weight:100 900;font-style:normal;font-display:swap;src:url(fonts/Archivo-Var.woff2) format("woff2")}
+@font-face{font-family:"Archivo";font-weight:100 900;font-stretch:62% 125%;font-style:normal;font-display:swap;src:url(fonts/Archivo-wdth-latin.woff2) format("woff2")}
 @font-face{font-family:"Inter";font-weight:100 900;font-style:normal;font-display:swap;src:url(fonts/Inter-Var.woff2) format("woff2")}
 @font-face{font-family:"IBM Plex Mono";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/IBMPlexMono-400.woff2) format("woff2")}
 @font-face{font-family:"IBM Plex Mono";font-weight:500;font-style:normal;font-display:swap;src:url(fonts/IBMPlexMono-500.woff2) format("woff2")}
@@ -33,8 +34,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 ::selection{background:var(--c-fill);color:#FFFFFF}
 .skip-link{position:absolute;left:-9999px;top:8px;z-index:200;background:#FFFFFF;color:#050505;padding:12px 16px;border-radius:var(--r);font-weight:600}
 .skip-link:focus{left:16px}
-.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
-@media (min-width:900px){.wrap{padding:0 32px}}
+/* iPhones with a notch or Dynamic Island: every page asks to fill the screen (viewport-fit=cover), so
+   the side padding grows to clear the notch in landscape (env() is 0 everywhere else) */
+.wrap{max-width:1280px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+@media (min-width:900px){.wrap{padding:0 max(32px,env(safe-area-inset-right)) 0 max(32px,env(safe-area-inset-left))}}
 
 /* ---------- top bar ---------- */
 .top{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px solid var(--hair)}
@@ -46,16 +49,44 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .nav a:hover{color:var(--text)}
 .nav a[aria-current="page"]{color:var(--text);border-bottom-color:var(--c-line)}
 .top-right{display:flex;align-items:center;gap:8px}
-.status{font-size:var(--fs-12);border:1px solid var(--hair2);border-radius:var(--r);padding:5px 9px;color:var(--sec);white-space:nowrap}
 .nav-desk{display:none}
-.nav-row{border-top:1px solid var(--hair);overflow-x:auto;scrollbar-width:none}
-.nav-row::-webkit-scrollbar{display:none}
-.nav-row .nav{padding:0 16px;width:max-content}
 .top .btn{display:none}
-@media (min-width:960px){.nav-desk{display:flex}.nav-row{display:none}.top .btn{display:inline-flex}}
+@media (min-width:960px){.nav-desk{display:flex}.top .btn{display:inline-flex}}
+/* phones: one header row, the brand, Invitation, and Menu, a sheet of links that drops from the header */
+.top .menu{display:none}
+.invite-btn .n{display:none}
+@media (max-width:959px){
+  .top .invite-btn{display:inline-flex;min-height:44px;padding:0 14px;font-size:14px}
+  .invite-btn .w{display:none}
+  .invite-btn .n{display:inline}
+  .top .menu{display:block}
+  .top .menu summary{list-style:none;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--hair2);border-radius:999px;font:600 14px/1 var(--sans);color:var(--text);cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .top .menu summary::-webkit-details-marker{display:none}
+  .top .menu summary:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .top .menu[open] summary{background:var(--text);color:var(--bg);border-color:var(--text)}
+  .menu-sheet{position:fixed;left:0;right:0;top:64px;display:grid;padding:8px max(20px,env(safe-area-inset-right)) 22px max(20px,env(safe-area-inset-left));background:var(--bg);border-bottom:1px solid var(--hair);box-shadow:0 40px 80px rgba(0,0,0,.6);max-height:calc(100dvh - 64px);overflow:auto}
+  .menu-sheet a{display:flex;align-items:center;min-height:56px;font:600 22px/1 var(--display);letter-spacing:-.01em;color:var(--text);text-decoration:none;border-bottom:1px solid var(--hair)}
+  .menu-sheet a[aria-current="page"]{box-shadow:inset 3px 0 0 var(--c-line);padding-left:14px}
+}
+/* the smallest phones (320px): tighter, so the three still fit on one row */
+@media (max-width:359px){
+  .top-row{gap:6px}
+  .top-right{gap:6px}
+  .brand{gap:5px}
+  .brand small{letter-spacing:.08em}
+  .top .top-right .invite-btn{padding:0 11px}
+  .top .top-right .menu summary{padding:0 12px}
+}
+@media (max-width:959px) and (prefers-reduced-motion:no-preference){
+  .top .menu[open] .menu-sheet{animation:menu-in .22s ease-out}
+  @keyframes menu-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+}
 
 /* ---------- buttons and links ---------- */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:var(--r);font-family:var(--display);font-weight:600;font-size:var(--fs-16);text-decoration:none;white-space:nowrap;border:1px solid transparent;transition:background-color .2s ease,border-color .2s ease}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;max-width:100%;padding:0 20px;border-radius:var(--r);font-family:var(--display);font-weight:600;font-size:var(--fs-16);text-decoration:none;white-space:nowrap;border:1px solid transparent;transition:background-color .2s ease,border-color .2s ease}
+/* small phones: a long label wraps inside its button instead of running off the screen
+   ("Request an invitation as a collector" on a 320px screen) */
+@media (max-width:479px){.btn{white-space:normal;text-align:center;line-height:1.25;padding-top:10px;padding-bottom:10px}}
 .btn.primary{background:var(--c-fill);color:#FFFFFF}
 .btn.primary:hover{background:#9A0F27}
 .btn.ghost{border-color:var(--ctl);color:var(--text)}
@@ -66,6 +97,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .go{display:inline-flex;align-items:center;min-height:44px;font-weight:600;font-size:var(--fs-14);color:var(--text);text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--c-line);text-decoration-thickness:2px}
 .go:hover{text-decoration-color:var(--text)}
 .prose a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--ctl)}
+/* an email address is one long word: let it break, so it never makes the page wider than a phone */
+a[href^="mailto:"]{overflow-wrap:anywhere;word-break:break-word}
 .prose a:hover{text-decoration-color:var(--c-line)}
 
 /* ---------- the life line ---------- */
@@ -209,7 +242,7 @@ p{max-width:65ch}
 
 /* ---------- footer ---------- */
 footer{border-top:1px solid var(--hair);margin-top:24px}
-.foot{display:grid;gap:16px;padding:32px 0 48px;font-size:var(--fs-14);color:var(--sec)}
+.foot{display:grid;gap:16px;padding-top:32px;padding-bottom:48px;font-size:var(--fs-14);color:var(--sec)}
 @media (min-width:900px){.foot{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:32px}}
 .foot .brand{min-height:0}
 .foot-links{display:flex;flex-wrap:wrap;gap:0 20px}
@@ -224,9 +257,10 @@ footer{border-top:1px solid var(--hair);margin-top:24px}
 .film.out{opacity:0}
 html.film-on{overflow:hidden}
 .film-stage{position:relative;width:min(92vw,980px);height:min(82vh,620px)}
-.film-skip{position:absolute;right:16px;bottom:16px;z-index:2;min-height:44px;padding:0 14px;border:1px solid var(--ctl);border-radius:var(--r);background:var(--bg);color:#FFFFFF;font-size:var(--fs-14)}
+.film-skip{position:absolute;right:calc(16px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;min-height:44px;padding:0 14px;border:1px solid var(--ctl);border-radius:var(--r);background:var(--bg);color:#FFFFFF;font-size:var(--fs-14)}
 .film-skip:hover{border-color:#FFFFFF}
 .film-skip span{color:var(--muted)}
+@media (hover:none){.film-skip span{display:none}}   /* no Esc key on a phone */
 .fm-hud{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
 .fm-when{display:flex;flex-direction:column;gap:4px}
 .fm-year{font-family:var(--mono);font-weight:500;font-size:clamp(2.25rem,6vw,4rem);line-height:1;color:#FFFFFF}
