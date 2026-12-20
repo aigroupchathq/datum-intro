@@ -117,7 +117,7 @@ export async function start({ startAt = null } = {}) {
   const cam = new THREE.PerspectiveCamera(48, 1, 0.3, 400);
   const post = makePost(renderer, scene, cam, { mobile });
   // reflections for the car's paint and glass: a dim studio, so the bodywork reads as lacquer, not plastic
-  { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.32; pm.dispose(); }
+  { const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.24; pm.dispose(); }
   const SH = SHOTS[mobile ? 'phone' : 'desk'];
 
   /* ---------- the world ---------- */
