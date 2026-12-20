@@ -150,8 +150,9 @@ export function buildCar({ model = null, modelYaw = 0, style = 'ink', env = null
   const api = {
     group: car,
     ready,
-    /** speed: m/s along the road; lean: radians; beam 0..1; rpm 0..1 */
-    update(dt, { distance, lean, beam, rpm, time }) {
+    /** distance: metres along the road; lean: radians; beam 0..1; rpm 0..1.
+        head, tail: the modelled car's lamp levels (0..1), when a scene sets them itself (the opening) */
+    update(dt, { distance, lean, beam, rpm, time, head = null, tail = null }) {
       for (const w of wheels) w.node.rotation.x = distance / w.r;
       body.rotation.z = THREE.MathUtils.lerp(body.rotation.z, lean, Math.min(1, dt * 6));
       // idle shiver, stronger when revving
@@ -167,8 +168,8 @@ export function buildCar({ model = null, modelYaw = 0, style = 'ink', env = null
         const slowing = v < speed - 0.05 && speed > 0.4;
         speed += (v - speed) * Math.min(1, dt * 10);
         brake += ((slowing ? 1 : 0) - brake) * Math.min(1, dt * (slowing ? 14 : 1.6));
-        for (const [m, k] of lamps.head) m.emissiveIntensity = k * (0.12 + 0.88 * beam);
-        for (const [m, k] of lamps.tail) m.emissiveIntensity = k * (0.5 + 0.9 * brake);
+        for (const [m, k] of lamps.head) m.emissiveIntensity = k * (head ?? (0.12 + 0.88 * beam));
+        for (const [m, k] of lamps.tail) m.emissiveIntensity = k * (tail ?? (0.5 + 0.9 * brake));
         for (const [m, k] of lamps.signal) m.emissiveIntensity = k * 0.2;
       }
       const up = THREE.MathUtils.smoothstep(beam, 0.52, 0.7);
