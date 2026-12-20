@@ -73,8 +73,6 @@ export function buildProps(scene, stops) {
     g.add(fatLine([new THREE.Vector3(0, 4.6, 0), new THREE.Vector3(0, 4.6, -8)], inkMaterial({ opacity: .5, width: .9 })));
     const sign = wordmarkSign({ width: 5.0 });   // proposed: the approved wordmark, not a third style
     sign.position.set(0, 4.2, 0.4); g.add(sign);
-    const floor = label('No. 1 · 1991 COUPÉ', { font: '500 56px "IBM Plex Mono", monospace', width: 3.8, painted: true, flip: false, color: 'rgba(233,227,211,.55)' });
-    floor.position.set(0, 0.03, -3.6); g.add(floor);
     root.add(g);
     anchor('garage', at);
     addFlatStrip(at.clone().addScaledVector(f.flat, -5), at.clone(), 3.6, f.pos.y);

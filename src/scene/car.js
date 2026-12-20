@@ -2,14 +2,16 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { solid, fill, inkLines, CRIMSON } from './ink.js';
 import { buildCoupe } from './coupe.js';
+import { lendEnvironment } from './night-env.js';
 
 /* A stylised early-90s coupé, made from a single side profile.
    Forward is +Z. Roughly 4.4 m long, 1.8 m wide. Fully code-built.
 
-   buildCar({ model, modelYaw }) can swap in a modelled GLB (see car-model.js): the coded
-   coupé shows at once, the model loads in the background and replaces its body and wheels.
-   Lights, glow, exhaust puffs and shadow stay, and the API is unchanged. If the model is
-   missing or fails to load, the coded coupé simply stays. */
+   buildCar({ model, modelYaw, style, env }) swaps in a modelled GLB (see car-model.js): it loads
+   in the background and replaces the coded coupé's body and wheels; api.ready settles once it is
+   in (true) or has failed (false), so the drive can hold its first frame for it. Lights, glow,
+   exhaust puffs and shadow stay, and the API is unchanged. If the model is missing or fails to
+   load, the coded coupé simply stays. */
 
 function extrudeProfile(points, depth, bevel = 0.06) {
   const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
@@ -46,7 +48,7 @@ function shapedExtrude(points, depth, { steps = 4, bevel = 0.05, taperNose = 0, 
   return g;
 }
 
-export function buildCar({ model = null, modelYaw = 0 } = {}) {
+export function buildCar({ model = null, modelYaw = 0, style = 'ink', env = null, envK = 1 } = {}) {
   const car = new THREE.Group();
   const body = new THREE.Group();
   car.add(body);
@@ -116,10 +118,14 @@ export function buildCar({ model = null, modelYaw = 0 } = {}) {
   shadow.renderOrder = 1;
   car.add(shadow);
 
+  let lamps = null;   // the model's own lamps, when it has them: [material, full strength] pairs
+  let ready = Promise.resolve(false);
   if (model) {
-    import('./car-model.js')
-      .then((m) => m.loadCarModel(model, { yaw: modelYaw }))
-      .then(({ root, wheelNodes }) => {
+    ready = import('./car-model.js')
+      .then((m) => m.loadCarModel(model, { yaw: modelYaw, style }))
+      .then(({ root, wheelNodes, lamps: own }) => {
+        if (env) lendEnvironment(root, env, envK);
+        lamps = own;
         body.remove(coded);
         wheels.forEach((w) => car.remove(w.node));
         body.add(root);
@@ -135,13 +141,15 @@ export function buildCar({ model = null, modelYaw = 0 } = {}) {
           return { node: pivot, r: Math.max(0.2, (box.max.y - box.min.y) / 2) };
         });
         car.userData.model = model;
+        return true;
       })
-      .catch((err) => console.warn(`Car model ${model} not used, keeping the coded coupé:`, err));
+      .catch((err) => { console.warn(`Car model ${model} not used, keeping the coded coupé:`, err); return false; });
   }
 
-  let puffClock = 0, puffIdx = 0;
+  let puffClock = 0, puffIdx = 0, lastDist = null, speed = 0, brake = 0;
   const api = {
     group: car,
+    ready,
     /** speed: m/s along the road; lean: radians; beam 0..1; rpm 0..1 */
     update(dt, { distance, lean, beam, rpm, time }) {
       for (const w of wheels) w.node.rotation.x = distance / w.r;
@@ -152,6 +160,17 @@ export function buildCar({ model = null, modelYaw = 0 } = {}) {
       for (const b of beams) b.intensity = beam * 60;
       glow.material.opacity = beam * 0.9;
       lampMat.color.setScalar(0.6 + beam * 0.4);
+      if (lamps) {
+        // brake lights: up as the car slows (the visitor stops scrolling), easing off once it has stopped
+        const v = lastDist === null || dt <= 0 ? 0 : Math.abs(distance - lastDist) / dt;
+        lastDist = distance;
+        const slowing = v < speed - 0.05 && speed > 0.4;
+        speed += (v - speed) * Math.min(1, dt * 10);
+        brake += ((slowing ? 1 : 0) - brake) * Math.min(1, dt * (slowing ? 14 : 1.6));
+        for (const [m, k] of lamps.head) m.emissiveIntensity = k * (0.12 + 0.88 * beam);
+        for (const [m, k] of lamps.tail) m.emissiveIntensity = k * (0.5 + 0.9 * brake);
+        for (const [m, k] of lamps.signal) m.emissiveIntensity = k * 0.2;
+      }
       const up = THREE.MathUtils.smoothstep(beam, 0.52, 0.7);
       for (const h of popups) h.rotation.x = -up * 1.35;   // the pop-ups rise as the lights come on
 

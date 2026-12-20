@@ -85,13 +85,17 @@ export async function start({ startAt = null } = {}) {
   // multisampled edges everywhere; the ink lines are one pixel wide and look ragged without it.
   // (On phones' tile-based GPUs multisampling is nearly free.) The governor in the loop lowers the
   // resolution only when the GPU genuinely cannot keep up, and raises it again when it can.
-  const maxPR = Math.min(devicePixelRatio, 2);
-  const minPR = Math.min(maxPR, mobile ? 1 : 1.25);
-  let pr = Math.min(maxPR, mobile ? 1.5 : 2);
+  // v8: edges are multisampled (post.js), so 1.5x looks as clean as 2x did, for 44% fewer pixels;
+  // a desktop that keeps up comfortably is raised to 2x by the governor, never above
+  const maxPR = Math.min(devicePixelRatio, mobile ? 1.5 : 2);
+  const minPR = Math.min(maxPR, 1);
+  let pr = Math.min(maxPR, 1.5);
   // ?pr=1.5 pins the resolution (testing and comparisons); the governor then stays out of it
   const pinPR = parseFloat(new URLSearchParams(location.search).get('pr'));
   if (pinPR > 0) pr = Math.min(3, pinPR);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  // no multisampling or depth on the page's own canvas: every frame is drawn into post.js's buffers
+  // (multisampled there) and reaches the canvas as one flat picture, so both would be wasted work
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(pr);
   renderer.setClearColor(BG);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -102,7 +106,7 @@ export async function start({ startAt = null } = {}) {
   const LITE = matchMedia('(max-width: 1023px)').matches;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
-  renderer.shadowMap.autoUpdate = !LITE;
+  renderer.shadowMap.autoUpdate = false;   // v8: drawn once per 12 m of road, not every frame (the moon doesn't move)
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(BG, 50, 120);
   scene.add(new THREE.HemisphereLight('#9fb0c8', '#040506', 0.9));
@@ -141,8 +145,14 @@ export async function start({ startAt = null } = {}) {
   const q = new URLSearchParams(location.search);
   const tryCar = q.get('car');
   const preview = tryCar && /^\/[\w\-/.]+\.glb$/.test(tryCar) && !tryCar.includes('..');
-  const model = preview ? tryCar : canvas.dataset.car || null;
-  const car = buildCar({ model, modelYaw: parseFloat(preview ? q.get('yaw') : canvas.dataset.carYaw) || 0 });
+  // data-car-style="pbr": the model's own lit materials (the drive's car since v8); "ink": drawn like the world
+  // phones and small tablets take the lighter build of the same car (index.html preloads the same one)
+  const model = preview ? tryCar : (mobile && canvas.dataset.carLite) || canvas.dataset.car || null;
+  const style = preview ? (q.get('style') === 'ink' ? 'ink' : 'pbr') : canvas.dataset.carStyle || 'ink';
+  const car = buildCar({
+    model, style, modelYaw: parseFloat(preview ? q.get('yaw') : canvas.dataset.carYaw) || 0,
+    env: scene.environment, envK: parseFloat(canvas.dataset.carEnv) || 1,
+  });
   lendEnvironment(car.group, scene.environment);
   scene.add(car.group);
   // shadows: solid things cast them; the land, road and aprons receive them
@@ -152,7 +162,7 @@ export async function start({ startAt = null } = {}) {
     if (o.material.isShaderMaterial && o.material.lights) o.receiveShadow = true;
   });
   // upright signs turn to face the camera; the keeper-change mark fills in at the gate
-  if (LITE) car.group.traverse((o) => { o.castShadow = false; });   // phones: the shadow map holds still scenery only
+  car.group.traverse((o) => { o.castShadow = false; });   // the shadow map holds still scenery only; the car has its own soft contact shadow
   // upright signs turn to face the camera; their parents never move, so their rotation is worked out once
   const upright = [];
   scene.updateMatrixWorld(true);
@@ -171,7 +181,9 @@ export async function start({ startAt = null } = {}) {
   const appImg = document.querySelector('#stop-record .rd-app img');
 
   /* ---------- smooth scroll ---------- */
-  const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, touchMultiplier: 1.4 });
+  // v8: native scrolling. The page moves exactly with the wheel, trackpad or finger (smoothing it added a
+  // delay people read as lag); the car eases after it on its own. Lenis stays for the timed runs (route, skip).
+  const lenis = new Lenis({ smoothWheel: false, syncTouch: false });
 
   /* ---------- scroll -> distance along the road ----------
      Each stop has a "dwell": a stretch of scroll where the car waits at that stop while
@@ -356,6 +368,17 @@ export async function start({ startAt = null } = {}) {
   // ?perf=1: a small readout (frame rate, slow frames, draw calls, resolution) for testing on devices
   const hud = new URLSearchParams(location.search).get('perf') === '1' ? makeHud(renderer) : null;
   if (hud) window.__drive = { renderer, scene, carRect: () => carRect(), carT: () => carT, knots: () => knots.map((k) => ({ a: Math.round(k.a), b: Math.round(k.b), mid: Math.round(k.mid), t: k.t })), scroll: () => lenis.scroll };
+  // ?perf=1: time n whole frames (scene, shadows, post) at the current view, waiting for the GPU each time
+  if (hud) window.__drive.bench = (n = 8) => {
+    const gl = renderer.getContext(), px = new Uint8Array(4);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const t0 = performance.now();
+    for (let k = 0; k < n; k++) { post.render(performance.now()); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+    const ms = (performance.now() - t0) / n;
+    renderer.info.autoReset = false; renderer.info.reset(); post.render(performance.now()); renderer.info.autoReset = true;
+    const i = renderer.info.render;
+    return { ms: +ms.toFixed(1), calls: i.calls, tris: i.triangles, lines: i.lines, px: renderer.getPixelRatio(), size: `${renderer.domElement.width}x${renderer.domElement.height}` };
+  };
 
   measure();
   addEventListener('resize', remeasure);
@@ -379,17 +402,30 @@ export async function start({ startAt = null } = {}) {
     if (Math.abs(to - y) > 1) lenis.scrollTo(to, { immediate: true, force: true });
   })));
 
+  // v8: the modelled car is the hero, so the first frame waits for it, up to about 6 s after the page
+  // opened (the 10 s watchdog stays the backstop). Later than that, the coded coupé drives until it comes.
+  if (model) {
+    await Promise.race([car.ready, new Promise((r) => setTimeout(r, Math.max(0, 6000 - performance.now())))]);
+    if (dead) return;
+    if (window.datumDriveGaveUp) { standDown(); return; }
+    // a late model: its shaders are compiled off the main thread before it first shows
+    if (!car.group.userData.model) car.ready.then((ok) => ok && !dead && renderer.compileAsync?.(car.group, cam, scene)).catch(() => {});
+  }
+
   // Upload every texture and buffer and compile every shader now, behind the ignition screen,
-  // so the first drive past each stop does not stutter.
+  // so the first drive past each stop does not stutter. Compiled in parallel where the browser can
+  // (KHR_parallel_shader_compile), so the ignition screen keeps moving meanwhile.
   {
     // sharper painted text at grazing angles: the GPU's best anisotropic filtering on every texture
     const aniso = renderer.capabilities.getMaxAnisotropy();
     scene.traverse((o) => { const m = o.material; if (m && m.map) { m.map.anisotropy = aniso; m.map.needsUpdate = true; } });
     const culled = [];
     scene.traverse((o) => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
-    renderer.compile(scene, cam);
-    post.render(performance.now());
+    try { if (renderer.compileAsync) await renderer.compileAsync(scene, cam); else renderer.compile(scene, cam); } catch (e) { renderer.compile(scene, cam); }
+    if (!dead && !window.datumDriveGaveUp) post.render(performance.now());
     culled.forEach((o) => { o.frustumCulled = true; });
+    if (dead) return;
+    if (window.datumDriveGaveUp) { standDown(); return; }
   }
 
   // Quality governor. It judges frames against the display's own pace, learned as it goes (60 Hz,
@@ -613,6 +649,12 @@ export async function start({ startAt = null } = {}) {
     }
 
     const hb = headBottom();
+    // v8: every layout read of the frame happens here, before any style is written below, so the browser
+    // never has to stop and lay the page out again in the middle of a frame (these rects are a frame old
+    // at most, which nothing here can see)
+    const cardRects = signRect ? stops.map((st) => (st.vis >= 0.05 ? st.card.getBoundingClientRect() : null)) : null;
+    const recStop = stops.find((st) => st.id === 'record');
+    const appRect = thread && recStop && appImg && recStop.vis > 0.02 ? appImg.getBoundingClientRect() : null;
     if (hb !== headB) { setHead(hb); needRender = true; }
     // car: follow the target distance with a little momentum
     const skipping = mode === 'skip';
@@ -626,7 +668,7 @@ export async function start({ startAt = null } = {}) {
     } else if (!handsOn && Math.abs(target - carT) > 0.02) {
       carT = target;                           // the browser moved the page (restoring the place), not the visitor
     } else {
-      carT += (target - carT) * damp(3.2, dt);
+      carT += (target - carT) * damp(5.5, dt);
       if (Math.abs(target - carT) < 1e-5) carT = target;
     }
     frameAt(carT, f);
@@ -689,9 +731,9 @@ export async function start({ startAt = null } = {}) {
         const lead = 10 + Math.min(160, Math.abs(scrollY - signScroll) * 3);
         signScroll = scrollY;
         let tuck = false, under = null;
-        if (!skipping) for (const st of stops) {
-          if (st.vis < 0.05) continue;
-          const r = st.card.getBoundingClientRect();
+        if (!skipping) for (const [k, st] of stops.entries()) {
+          const r = cardRects[k];
+          if (!r || st.vis < 0.05) continue;
           if (r.left < signRect.right + 10 && r.right > signRect.left - 10 && r.top < signRect.bottom + lead && r.bottom > signRect.top - lead) { tuck = true; under = st; break; }
         }
         if (tuck !== signTucked) { signTucked = tuck; skipLink.classList.toggle('tucked', tuck); }
@@ -791,15 +833,15 @@ export async function start({ startAt = null } = {}) {
     const camAway = false;
     scene.fog.near = shared.uFogNear.value = shot.dist + 16;
     scene.fog.far = shared.uFogFar.value = shot.dist + 70;
-    if (LITE) {
-      // phones: the shadow box moves in 12 m steps, and the map is redrawn only when it does
+    {
+      // the shadow box moves in 12 m steps, and the map is redrawn only when it does
       const sx = Math.round(camLook.x / 12) * 12, sz = Math.round(camLook.z / 12) * 12;
       if (`${sx},${sz}` !== shadowKey) {
         shadowKey = `${sx},${sz}`;
         sun.target.position.set(sx, camLook.y, sz); sun.position.copy(sun.target.position).addScaledVector(sunDir, 110);
         renderer.shadowMap.needsUpdate = true; needRender = true;
       }
-    } else { sun.target.position.copy(camLook); sun.position.copy(camLook).addScaledVector(sunDir, 110); }
+    }
     for (const o of upright) o.quaternion.copy(o.userData.pInv).multiply(cam.quaternion);
     if (props.keeperMark) props.keeperMark.scale.setScalar(Math.max(0.001, 1 - Math.pow(1 - smooth(0.975, 1, carT), 3)));
     shared.uTime.value = time / 1000;
@@ -811,9 +853,9 @@ export async function start({ startAt = null } = {}) {
       if (sideL) sideL.style.opacity = (skipping ? 0 : l).toFixed(3);
       if (sideR) sideR.style.opacity = (skipping ? 0 : r).toFixed(3);
     }
-    const rec = stops.find((st) => st.id === 'record');
-    if (thread && rec && appImg && rec.vis > 0.02 && !skipping) {
-      const r = appImg.getBoundingClientRect();
+    const rec = recStop;
+    if (thread && rec && appImg && rec.vis > 0.02 && !skipping && appRect) {
+      const r = appRect;
       const bx = r.left + (48 / 390) * r.width, by = r.top + 1;
       let ax = 0, ay = 0;
       if (mobile) {
