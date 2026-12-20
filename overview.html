@@ -42,21 +42,25 @@
     if(q.get('drive')==='1'){rm=false;all=false;} if(q.get('drive')==='0')ok=false;
     d.classList.add(ok&&!rm&&!all?'drive':'still-mode');})();
 </script>
-  <script type="module" crossorigin src="/assets/drive/index-7L926swo.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/drive/index-CRSxjgKx.css">
+  <script type="module" crossorigin src="/assets/drive/index-YKqoiQXi.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/drive/index-D4Wrx4hJ.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
-<header class="top">
+<header class="top has-menu">
   <div class="wrap top-row">
     <a class="brand" href="/" aria-current="page">DATUM <small>ATELIER</small></a>
     <nav class="nav nav-desk" aria-label="Primary"><a href="/record.html">The record</a><a href="/keepers.html">Keepers</a><a href="/workshops.html">Workshops</a><a href="/buyers.html">Buyers</a><a href="/partners.html">Partners</a></nav>
     <div class="top-right">
-      <span class="status">In development</span>
-      <a class="btn primary sm" href="/invite.html">Request an invitation</a>
+      <a class="btn primary sm invite-btn" href="/invite.html"><span class="w">Request an invitation</span><span class="n">Invitation</span></a>
+      <details class="menu">
+        <summary>Menu</summary>
+        <nav class="menu-sheet" aria-label="Primary, small screens">
+          <a href="/record.html">The record</a><a href="/keepers.html">Keepers</a><a href="/workshops.html">Workshops</a><a href="/buyers.html">Buyers</a><a href="/partners.html">Partners</a>
+        </nav>
+      </details>
     </div>
   </div>
-  <div class="nav-row"><nav class="nav" aria-label="Primary, small screens"><a href="/record.html">The record</a><a href="/keepers.html">Keepers</a><a href="/workshops.html">Workshops</a><a href="/buyers.html">Buyers</a><a href="/partners.html">Partners</a><a href="/invite.html">Invitation</a></nav></div>
 </header>
 
 <!-- The world: one canvas behind everything. Decorative; all content lives in the HTML below. -->
@@ -67,7 +71,6 @@
 </div>
 <div class="rd-side l" aria-hidden="true"></div><div class="rd-side r" aria-hidden="true"></div>
 <svg class="rd-thread" aria-hidden="true"><path pathLength="1"/></svg>
-<p class="rd-caption" aria-hidden="true">Illustration · not a real car</p>
 
 <div class="ignition" id="ignition" aria-hidden="true"><span>Turning the key</span><i></i></div>
 
@@ -76,11 +79,9 @@
   <a href="#stop-garage" data-i="0"><i></i><span>Start</span></a>
   <a href="#stop-record" data-i="1"><i></i><span>Add</span></a>
   <a href="#stop-junction" data-i="2"><i></i><span>Choose</span></a>
-  <a href="#stop-roadworks" data-i="3"><i></i><span>Where it stands</span></a>
-  <a href="#stop-layby" data-i="4"><i></i><span>Yours</span></a>
-  <a href="#stop-rev" data-i="5"><i></i><span>A pause</span></a>
-  <a href="#stop-atelier" data-i="6"><i></i><span>Who’s behind it</span></a>
-  <a href="#stop-gate" data-i="7"><i></i><span>Hand it on</span></a>
+  <a href="#stop-layby" data-i="3"><i></i><span>Yours</span></a>
+  <a href="#stop-atelier" data-i="4"><i></i><span>Who’s behind it</span></a>
+  <a href="#stop-gate" data-i="5"><i></i><span>Hand it on</span></a>
 </nav>
 <!-- Skip: the car drives on to the gate, then the whole site opens on one page (/overview.html).
      Take the drive: back to the road, at the section being read. -->
@@ -125,7 +126,7 @@
 
 <section class="stop" id="stop-record" data-t="0.17" data-side="right">
   <div class="card rd">
-    <figure class="rd-app"><img src="/assets/app/app-timeline-rows.png" alt="The car’s timeline in the app: a major service at 64,210 miles, then an annual service at 62,905 miles." width="390" height="145" loading="lazy"><figcaption>The app in development · fictional car</figcaption></figure>
+    <figure class="rd-app"><img src="/assets/app/app-timeline-rows.png" alt="The car’s timeline in the app: a major service at 64,210 miles, then an annual service at 62,905 miles." width="390" height="145" loading="lazy"><figcaption>The app, with a sample car</figcaption></figure>
     <p class="rd-plate"><span class="rd-n">01</span>Add</p>
     <h2 class="rd-h"><span>Log it once.</span> <span>Find it by the mile.</span></h2>
     <details class="rd-details"><summary>Details</summary><p>Every entry sits on the car’s line, in mileage order: services, mileage readings and drives. You add them; Datum Atelier doesn’t check what keepers type.</p></details>
@@ -144,22 +145,9 @@
   </div>
 </section>
 
-<section class="stop" id="stop-roadworks" data-t="0.5" data-side="right">
-  <div class="card rd">
-    <p class="rd-plate"><span class="rd-n">03</span>Where it stands</p>
-    <h2 class="rd-h">Where Datum&nbsp;Atelier stands.</h2>
-    <dl class="rd-status">
-      <div><dt>Live</dt><dd>This website and the sample record</dd></div>
-      <div><dt>In development</dt><dd>The app, and choosing what goes</dd></div>
-      <div><dt>Planned</dt><dd>Workshops adding entries</dd></div>
-    </dl>
-    <details class="rd-details"><summary>Details</summary><p>In development: the app, with your car, its line, services, readings and drives; choosing what goes at handover; downloading your data. Planned: workshops adding entries, which is built but switched off.</p></details>
-  </div>
-</section>
-
 <section class="stop" id="stop-layby" data-t="0.635" data-side="left">
   <div class="card rd">
-    <p class="rd-plate"><span class="rd-n">04</span>Yours</p>
+    <p class="rd-plate"><span class="rd-n">03</span>Yours</p>
     <h2 class="rd-h">What stays yours.</h2>
     <p class="rd-line">Notes, receipts, photos and what you paid never pass on.</p>
     <div class="rd-figure"><b>800<small>m</small></b><span>left off each end of a route you share</span></div>
@@ -167,37 +155,22 @@
   </div>
 </section>
 
-<section class="stop" id="stop-rev" data-t="0.765" data-side="right">
-  <div class="card rd">
-    <p class="rd-plate"><span class="rd-n">05</span>A pause</p>
-    <h2 class="rd-h">Hold REV.</h2>
-    <p class="rd-line">Nothing to learn here, just the needle.</p>
-    <div class="instrument" id="instrument">
-      <div class="instrument-stage">
-        <div class="instrument-dial"><canvas id="instrument-canvas" role="img" aria-label="Datum Atelier rev counter with an odometer counting time spent on this page"></canvas></div>
-        <button type="button" class="instrument-rev" id="instrument-rev" aria-label="Hold to rev the engine">Hold REV</button>
-      </div>
-    </div>
-  </div>
-</section>
-
 <section class="stop" id="stop-atelier" data-t="0.885" data-side="left">
   <div class="card rd">
-    <p class="rd-plate"><span class="rd-n">06</span>Who’s behind it</p>
+    <p class="rd-plate"><span class="rd-n">04</span>Who’s behind it</p>
     <h2 class="rd-h">Who’s behind Datum&nbsp;Atelier.</h2>
     <p class="rd-line">Run by Vaishnav Deshmukh, and free while in development.</p>
     <ul class="rd-nots"><li>No adverts</li><li>No paid placement</li><li>No insurance commission</li><li>Your data isn’t sold</li></ul>
-    <details class="rd-details"><summary>Details</summary><p>Datum Atelier is an independent project and a trading name, not a limited company. Pricing will be published before anyone pays.</p></details>
+    <details class="rd-details"><summary>Details</summary><p>Datum Atelier is an independent project and a trading name, not a limited company. Pricing will be published before anyone pays.</p><p>Where it stands: this website and the sample record are live; the app, and choosing what goes at a handover, are in development; workshops adding entries is planned.</p></details>
   </div>
 </section>
 
 <section class="stop last" id="stop-gate" data-t="1.0" data-side="left">
   <div class="card rd">
-    <p class="rd-plate"><span class="rd-n">07</span>Hand it on</p>
+    <p class="rd-plate"><span class="rd-n">05</span>Hand it on</p>
     <h2 class="rd-h"><span>The car goes on.</span> <span>Its record goes with it.</span></h2>
     <p class="rd-line">Marked “From the previous keeper”, entry by entry.</p>
     <div class="rd-acts"><a class="rd-btn" href="/record.html">Explore the sample record</a><a class="rd-link" href="/invite.html">Request an invitation</a></div>
-    <p class="rd-note">The form isn’t open yet.</p>
   </div>
 </section>
 
@@ -207,7 +180,7 @@
   <div>
     <a class="brand" href="/">DATUM <small>ATELIER</small></a>
     <p style="margin-top:10px">An independent project in development. Free while in development; pricing will be published before anyone pays.</p>
-    <p class="note">Datum Atelier is not a vehicle ownership registry, a government database or an inspection authority. Examples on this site are illustrative. The 3D road is an illustration, not a real car.</p>
+    <p class="note">Datum Atelier is not a vehicle ownership registry, a government database or an inspection authority. Examples on this site, the car on the road included, are illustrative.</p>
   </div>
   <div>
     <nav class="foot-links" aria-label="Who it is for"><a href="/keepers.html">For keepers</a><a href="/workshops.html">For workshops</a><a href="/buyers.html">For buyers</a><a href="/partners.html">Clubs and press</a></nav>
@@ -222,6 +195,5 @@
 </div>
 
 <script src="/film.js" defer></script>
-<script src="/instrument.js" defer></script>
 </body>
 </html>

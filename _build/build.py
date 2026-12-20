@@ -4,6 +4,15 @@
 Run from the repository root:  python3 _build/build.py
 GitHub Pages does not publish folders starting with "_", so this script is never served.
 Every page is written to the repository root. Edit content here, not in the HTML files.
+
+The pages wear the home page's look (the night drive): the same one-row header and menu, the
+same type, and each page opens on a still of the Datum coupé taken from the drive itself.
+
+The stills in assets/stills/ are frames of the home page's drive (built from the
+claude/home-road-v7 branch), rendered in a headless browser at twice the screen's resolution
+with the header, the cards and the film grain hidden, then cropped around the car and saved
+as WebP: {name}-2400 and -1440 (wide heroes, 9:4), -phone (5:4) and -4x3 (the record's
+moments). To redo one, scroll the drive to the stop it names and take the frame again.
 """
 from pathlib import Path
 from html import escape
@@ -57,7 +66,7 @@ def head(title, description, path, robots="index, follow", extra=""):
 <meta property="og:image" content="{OG_IMAGE}">
 <meta property="og:locale" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="/fonts/Archivo-Var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/Archivo-wdth-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/Inter-Var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{v('site.css')}">
 {extra}</head>
@@ -65,37 +74,42 @@ def head(title, description, path, robots="index, follow", extra=""):
 
 
 def header(current):
+    """One row on every screen, as on the home page: the brand, the pages, and the invitation.
+    Phones keep the brand, Invitation and a Menu that drops a sheet of the pages."""
     def cur(key):
         return ' aria-current="page"' if key == current else ""
     links = "".join(f'<a href="{href}"{cur(key)}>{label}</a>' for key, href, label in NAV)
     return f"""<body>
 <a class="skip-link" href="#main">Skip to content</a>
-<header class="top">
+<header class="top has-menu">
   <div class="wrap top-row">
-    <a class="brand" href="/"{cur("home")}>DATUM <small>ATELIER</small></a>
+    <a class="brand" href="/">DATUM <small>ATELIER</small></a>
     <nav class="nav nav-desk" aria-label="Primary">{links}</nav>
     <div class="top-right">
-      <span class="status">In development</span>
-      <a class="btn primary sm" href="/invite.html">Request an invitation</a>
+      <a class="btn primary sm invite-btn" href="/invite.html"{cur("invite")}><span class="w">Request an invitation</span><span class="n">Invitation</span></a>
+      <details class="menu">
+        <summary>Menu</summary>
+        <nav class="menu-sheet" aria-label="Primary, small screens">{links}</nav>
+      </details>
     </div>
   </div>
-  <div class="nav-row"><nav class="nav" aria-label="Primary, small screens">{links}<a href="/invite.html"{cur("invite")}>Invitation</a></nav></div>
 </header>
-<main id="main" tabindex="-1" class="wrap"><div class="spine">
+<main id="main" tabindex="-1">
 """
 
 
-def footer(film=False):
-    film_link = '<button class="js-film" type="button">Play the film</button>' if film else ""
-    return f"""</div></main>
+def footer():
+    """The home page's footer, word for word."""
+    return """</main>
 <footer><div class="wrap foot">
   <div>
     <a class="brand" href="/">DATUM <small>ATELIER</small></a>
     <p style="margin-top:10px">An independent project in development. Free while in development; pricing will be published before anyone pays.</p>
-    <p class="note">Datum is not a vehicle ownership registry, a government database or an inspection authority. Examples on this site are illustrative.</p>
+    <p class="note">Datum Atelier is not a vehicle ownership registry, a government database or an inspection authority. Examples on this site, the car on the road included, are illustrative.</p>
   </div>
   <div>
-    <nav class="foot-links" aria-label="Site information"><a href="/invite.html">Request an invitation</a><a href="/privacy.html">Privacy and site information</a>{film_link}</nav>
+    <nav class="foot-links" aria-label="Who it is for"><a href="/keepers.html">For keepers</a><a href="/workshops.html">For workshops</a><a href="/buyers.html">For buyers</a><a href="/partners.html">Clubs and press</a></nav>
+    <nav class="foot-links" aria-label="Site information" style="margin-top:8px"><a href="/invite.html">Request an invitation</a><a href="/privacy.html">Privacy and site information</a></nav>
     <p class="copy" style="margin-top:12px">Copyright &copy; 2026 Datum Atelier</p>
   </div>
 </div></footer>
@@ -106,22 +120,65 @@ def end(scripts=""):
     return f"{scripts}</body>\n</html>\n"
 
 
+# ---------------------------------------------------------------- the stills
+# Each is a frame of the drive on the home page, rendered without its words. Every page opens
+# on one; the record's moments use three more. Wide for desktop (1440 and 2400 wide), a 5:4
+# crop round the car for phones, and a 4:3 crop for the record's moments.
+STILL = {
+    "garage": "The Datum coupé at night, parked under a lit sign that reads Datum Atelier.",
+    "record": "The coupé on a night road, drawing a crimson line behind it, beside a sign that reads Entry 14, added by the keeper, and the mileage 64,210.",
+    "junction": "The coupé at a junction at night, headlights on, its crimson line behind it.",
+    "layby": "The coupé passing a lay-by at night with signs that read The limits, Download, Your notes and Safe exit.",
+    "atelier": "The coupé passing a lit workshop marked Atelier at night, its crimson line behind it.",
+    "gate": "The coupé arriving at a gate at night under a sign that reads The next keeper.",
+    "drive": "The coupé on a winding road at night, headlights on, its crimson line behind it.",
+}
+
+
+def hero_art(name):
+    alt = escape(STILL[name] + " An imagined car, drawn for this site.")
+    return (f'<picture class="pg-art">'
+            f'<source media="(max-width: 599px)" srcset="/assets/stills/{name}-phone.webp" width="1200" height="960">'
+            f'<img src="/assets/stills/{name}-1440.webp" srcset="/assets/stills/{name}-1440.webp 1440w, /assets/stills/{name}-2400.webp 2400w" '
+            f'sizes="100vw" width="2400" height="1067" alt="{alt}" fetchpriority="high" decoding="async"></picture>')
+
+
+def shot(name, cap):
+    """A 4:3 still in the record's timeline, captioned like a line of the record."""
+    alt = escape(STILL[name] + " An imagined car, drawn for this site.")
+    return (f'<figure class="shot"><img src="/assets/stills/{name}-4x3.webp" alt="{alt}" width="1120" height="840" loading="lazy" decoding="async">'
+            f'<figcaption>{cap}</figcaption></figure>')
+
+
+def hero(label, title, body, still=None, cls=""):
+    """The opening of a page, like a stop on the drive: a still of the car, the words beside it."""
+    kind = "pg-hero" + (" has-art" if still else " no-art") + (f" {cls}" if cls else "")
+    art = hero_art(still) + "\n" if still else ""
+    return f"""<section class="{kind}">
+{art}<div class="wrap pg-words">
+  <p class="plate"><span class="rule" aria-hidden="true"></span>{label}</p>
+  <h1>{title}</h1>
+  {body}
+</div>
+</section>
+"""
+
+
+def spine(inner):
+    """The page's entries hang on one spine, which fills crimson as you read (pages.js)."""
+    return f'<div class="wrap"><div class="spine">\n{inner}</div></div>\n'
+
+
 HEAD_RE = re.compile(r'^\s*(<span class="label">[^<]*</span>\s*<h([12])[^>]*>.*?</h\2>)(.*)$', re.S)
 
 
-def sec(inner, mark="", cls="", art="", wide=""):
+def sec(inner, mark="", cls=""):
     """One entry on the spine. When it opens with a label and a heading, those become the entry's
-    head and the rest its body, so pages.css can lay entries out like a ledger. `art` is an
-    optional specimen beside the head; `wide` runs the full width below. No copy is changed."""
+    head and the rest its body, so pages.css can lay entries out like a ledger."""
     m = f'<span class="mark{(" " + mark) if mark else ""}" aria-hidden="true"></span>' if mark is not None else ""
     match = HEAD_RE.match(inner)
     if match:
         inner = f'<div class="sec-head">{match.group(1)}</div>\n<div class="sec-body">{match.group(3).strip()}</div>'
-    if art:
-        inner += f'\n<div class="sec-art">{art}</div>'
-        cls = (cls + " has-art").strip()
-    if wide:
-        inner += f'\n<div class="sec-wide">{wide}</div>'
     return f'<section class="sec{(" " + cls) if cls else ""}">\n{m}\n{inner}\n</section>\n'
 
 
@@ -138,43 +195,17 @@ def tag(state):
 
 
 def row(title, body, state):
-    return f'<div class="row"><h3>{title}</h3><p>{body}</p>{tag(state)}</div>'
+    """A ruled line. Everything on the site is in development, which each page says once, so a
+    line carries a status only when it differs from that: Planned, meaning not built yet."""
+    mark = tag(state) if state == "Planned" else ""
+    return f'<div class="row"><h3>{title}</h3><p>{body}</p>{mark}</div>'
 
 
-STILL = """<div>
-  <div class="still" role="img" aria-label="Illustration: a faded handwritten service book page, a black and white photograph of an old car, and a crisp Datum record entry for the same timing belt job, signed at the ramp and kept with the car. Marked illustrative specimen.">
-    <div class="still-top">
-      <div class="paper" aria-hidden="true">
-        <div class="ph"><span>Service record</span><span>1991 coupé</span></div>
-        <div class="hw">
-          <span class="f1">12.4.96 &nbsp;Oil + filter</span>
-          <span class="f1">3.3.99 &nbsp;Clutch, Le Mans trip</span>
-          <span class="f2">11.03 &nbsp;Brakes all round</span>
-          <span class="f3">Timing belt + pump, 64,2</span>
-          <span class="f4">receipt in glovebox?</span>
-        </div>
-        <span class="stamp">ILLUSTRATIVE SPECIMEN</span>
-      </div>
-      <div class="print" aria-hidden="true"><img src="/assets/hero/acquire_480.webp" alt="" width="480" height="321" fetchpriority="high"></div>
-    </div>
-    <div class="entry" aria-hidden="true">
-      <div class="eh"><span>Entry 14</span><span>Signed at the ramp</span></div>
-      <p class="et">Timing belt and water pump</p>
-      <div class="odo"><i class="lz">0</i><i>6</i><i>4</i><i>2</i><i>1</i><i class="last">0</i><b>miles</b></div>
-      <dl>
-        <div class="erow"><dt>Evidence</dt><dd>Invoice, four ramp photos<br><span class="grade">Supported by evidence</span></dd></div>
-        <div class="erow"><dt>Keeper</dt><dd class="keeper-note">Done before the coast run. Worth it.</dd></div>
-      </dl>
-    </div>
-  </div>
-  <p class="still-cap">The ink fades. The record holds. Illustrative specimen: the car, people and entries are imagined. Photograph: Egor Vikhrev, Unsplash.</p>
-</div>"""
-
-# The illustrative specimen, drawn for the subpages: one job told twice. A service book page in which each
-# keeper wrote in a different ink and the line that matters has faded, circled; and the same job kept as a
-# crisp Datum entry, signed at the ramp, with its evidence attached. Every word and figure is the one in
-# STILL above; the four "ramp photos" are crops of the record page's own workshop photograph.
-SP_LABEL = ("Illustration: a handwritten service book page whose entries fade from keeper to keeper, with the "
+# The illustrative specimen: one job told twice. A service book page in which each keeper wrote in a
+# different ink and the line that matters has faded, circled; and the same job kept as a crisp Datum
+# entry, signed at the ramp, with its evidence attached. The pinned print and the four "ramp photos"
+# are frames of the Datum coupé from the drive.
+SP_LABEL = ("Illustration: a service book page whose typed entries fade from keeper to keeper, with the "
             "faded timing belt line circled, and the same job kept as a Datum record entry: timing belt and water "
             "pump at 64,210 miles, signed at the ramp, supported by an invoice and four ramp photos, with the "
             "keeper's note. Illustrative specimen: the car, people and entries are imagined.")
@@ -188,7 +219,7 @@ SP_PAPER = """<div class="sp-paper" aria-hidden="true">
     </ol>
     <span class="sp-margin">receipt in glovebox?</span>
     <span class="sp-stamp">ILLUSTRATIVE SPECIMEN</span>
-    <figure class="sp-print"><img src="/assets/hero/acquire_480.webp" alt="" width="480" height="321" loading="lazy" decoding="async"></figure>
+    <figure class="sp-print"><img src="/assets/stills/print.webp" alt="" width="480" height="480" loading="lazy" decoding="async"></figure>
   </div>"""
 SP_ENTRY = """<div class="sp-entry" aria-hidden="true">
     <div class="sp-eh"><span class="sp-no">Entry 14</span><span class="sp-seal">Signed at the ramp</span></div>
@@ -197,7 +228,7 @@ SP_ENTRY = """<div class="sp-entry" aria-hidden="true">
     <dl class="sp-rows">
       <div><dt>Evidence</dt><dd>Invoice, four ramp photos
         <span class="sp-files"><i class="sp-inv"></i>""" + "".join(
-            f'<i class="sp-shot s{n}"><img src="/assets/hero/care_1280.webp" alt="" width="1280" height="720" loading="lazy" decoding="async"></i>'
+            f'<i class="sp-shot"><img src="/assets/stills/ramp-{n}.webp" alt="" width="160" height="128" loading="lazy" decoding="async"></i>'
             for n in range(1, 5)) + """</span>
         <span class="grade">Supported by evidence</span></dd></div>
       <div><dt>Keeper</dt><dd class="sp-note">Done before the coast run. Worth it.</dd></div>
@@ -213,134 +244,54 @@ def specimen(parts=("paper", "entry"), cap=""):
     return out + (f'\n<p class="sp-cap">{cap}</p>' if cap else "")
 
 
-SPLASH = """<div class="film" id="film" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="A twelve second film. A car's service history fades on paper as its keepers change, then holds on one Datum record. Illustrative.">
-  <div class="film-stage" id="film-stage"></div>
-  <button class="film-skip" id="film-skip" type="button">Skip film <span aria-hidden="true">Esc</span></button>
-</div>
-"""
-
-FILM_JS = f"""<script src="{v('film.js')}" defer></script>
-"""
-
-# ---------------------------------------------------------------- home
-JSONLD = """<script type="application/ld+json">
-{"@context":"https://schema.org","@graph":[
- {"@type":"WebSite","@id":"https://datumatelier.uk/#website","url":"https://datumatelier.uk/","name":"Datum Atelier","inLanguage":"en-GB","publisher":{"@id":"https://datumatelier.uk/#org"}},
- {"@type":"Organization","@id":"https://datumatelier.uk/#org","name":"Datum Atelier","url":"https://datumatelier.uk/","description":"An independent project in development: a custodianship record for cars.","founder":{"@type":"Person","name":"Vaishnav Deshmukh"}}
-]}
-</script>
-"""
-# Old chapter links (/#record, /#invite ...) from the previous one-page site go to the new pages.
-OLD_LINKS = """<script>(function(){var m={record:'/record.html',method:'/record.html',workshops:'/workshops.html',studies:'/keepers.html',network:'/partners.html',invite:'/invite.html',ignition:'/#instrument'};function go(){var h=location.hash.slice(1);if(m[h])location.replace(m[h]);}go();window.addEventListener('hashchange',go);})();</script>
-"""
-home = head("Datum Atelier, a custodianship record for cars",
-            "Datum Atelier, now in development, keeps a car's work, evidence and people together through every change of keeper.",
-            "/", extra=OLD_LINKS + JSONLD)
-home += header("home")
-home += sec(f"""<div class="hero-grid">
-  <div>
-    <h1>Ownership fades.<br><span class="c">Custodianship holds.</span></h1>
-    <p class="value">A record that tells you what's there, and what isn't.</p>
-    <p class="lede">Datum, now in development, keeps a car's work, evidence and people together through every change of keeper.</p>
-    {cta("/invite.html", "Request an invitation", "/record.html", "See a specimen record")}
-    <button class="js-film film-play" type="button"><span class="play" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12"><path d="M4 2.5v11l9-5.5z" fill="currentColor"/></svg></span><span>Watch the film</span><span class="dur">0:13</span></button>
-  </div>
-  {STILL}
-</div>""", cls="hero")
-home += sec("""<span class="label">Who it is for</span>
-<h2>Everyone in a car's life has a reason to keep the record.</h2>
-<div class="cols c4">
-  <a class="door" href="/keepers.html"><span class="who">Keepers and collectors</span><h3>Keep the story your car has earned.</h3><p>Every service, receipt and drive, with its evidence beside it and the gaps in plain sight.</p><span class="go">For keepers</span></a>
-  <a class="door" href="/workshops.html"><span class="who">Workshops and technicians</span><h3>Your work, signed and kept with the car.</h3><p>Designed to log a job at the ramp from the invoice you already send. No new software.</p><span class="go">For workshops</span></a>
-  <a class="door" href="/buyers.html"><span class="who">The next keeper</span><h3>Know what you're buying, and what's missing.</h3><p>See how each entry is supported before you hand over the money.</p><span class="go">What a buyer sees</span></a>
-  <a class="door" href="/partners.html"><span class="who">Clubs, industry and press</span><h3>Your certificates count as evidence.</h3><p>Registers, heritage certificates and specialists are recognised in the record, never replaced.</p><span class="go">Partners and press</span></a>
-</div>""")
-home += sec(f"""<span class="label">Where Datum stands</span>
-<h2>Every claim on this site is marked, like an entry in the record.</h2>
-<div class="cols c3">
-  <div class="state">{tag("Live")}<ul><li>This site</li><li>The specimen record</li></ul></div>
-  <div class="state">{tag("In development")}<ul><li>The record and its evidence grades</li><li>Handover to the next keeper</li></ul></div>
-  <div class="state">{tag("Planned")}<ul><li>Entries signed at the ramp</li><li>Independent corroboration</li></ul></div>
-</div>""", mark="keeper")
-home += sec(f"""<span class="label">If Datum stops</span>
-<h2>Your record should outlive us.</h2>
-<p class="lede sm">Owner apps and connected-car services have closed before and taken their records with them. Datum is designed so that cannot happen to yours.</p>
-<div class="cols c3">
-  <div><h3>Export everything</h3><p>A readable PDF and an open data file, with every entry, document and photograph.</p>{tag("Planned")}</div>
-  <div><h3>A copy on your device</h3><p>The record opens without our servers, so it keeps working if we do not.</p>{tag("Planned")}</div>
-  <div><h3>Fair notice</h3><p>If the service ever closes, you would be told well in advance, with time to take your record with you.</p>{tag("Planned")}</div>
-</div>""")
-home += sec("""<span class="label">An interlude</span>
-<h2>Hold REV.</h2>
-<p class="lede sm">The needle answers and settles on its own. The odometer counts your time on this page, on this device only.</p>
-<div class="instrument" id="instrument">
-  <div class="instrument-stage">
-    <div class="instrument-dial"><canvas id="instrument-canvas" role="img" aria-label="Datum rev counter with an odometer counting time spent on this page"></canvas></div>
-    <button type="button" class="instrument-rev" id="instrument-rev" aria-label="Hold to rev the engine">REV</button>
-  </div>
-</div>""")
-home += sec(f"""<span class="label">Who is behind Datum</span>
-<h2>Built with passion, by car people, for car people.</h2>
-<p class="lede sm">For everyone who sees a car as more than a machine: the early mornings, the long drives, the hands that kept it going, and the stories it carries from one keeper to the next.</p>
-<div class="cols c3">
-  <div><h3>Who</h3><p>Datum Atelier is an independent project run by {OPERATOR}. It is a trading name, not a limited company.</p></div>
-  <div><h3>How Datum will earn</h3><p>Free while in development. Pricing will be published before anyone pays.</p></div>
-  <div><h3>What we will not do</h3><p>No adverts, no insurance upsell, and your data is not sold.</p></div>
-</div>
-<p class="signoff">Every car has a story worth keeping.<br>Thank you for keeping yours.<span>VD</span></p>""")
-home += sec(f"""<span class="label">Invitations</span>
-<h2>We invite keepers and workshops in small groups, so we can talk to every one.</h2>
-{cta("/invite.html", "Request an invitation")}
-<p class="note">Emails only if you ask for them.</p>""", cls="last")
-home += footer(film=True) + SPLASH + end(FILM_JS + f'<script src="{v("instrument.js")}" defer></script>\n')
-
 # ---------------------------------------------------------------- the record
+# (mark, title, text, facts, figure). The figures follow one imagined car: the day it arrives,
+# the job at the ramp (the specimen), a drive, and the handover.
 MOMENTS = [
     ("keeper", "The day it becomes yours", "A 1991 coupé changes hands. Its record opens with identity, starting mileage and the papers that came with it.",
      [("Entry", "Change of keeper"), ("Starting mileage", '<span class="fig">61,380</span> miles, photographed'), ("Evidence", "Three founding documents")],
-     "acquire", "A white vintage car parked in a garage. Photograph: Egor Vikhrev, Unsplash."),
+     shot("garage", "61,380 miles &middot; Change of keeper")),
     ("", "Kept where the work happens", "A specialist records the service at the ramp, with the invoice and photographs beside it.",
      [("Entry", "Timing belt and water pump"), ("Mileage", '<span class="fig">64,210</span> miles'), ("Evidence", 'Invoice and four ramp photos, <span class="grade">Supported by evidence</span>')],
-     "care", "A man working on a car engine in a garage. Photograph: Ahmet Debelemez, Unsplash."),
+     specimen(("paper", "entry"), cap='<span class="sp-line">The ink fades. The record holds.</span>')),
     ("", "A dawn pass, remembered", "The route is kept as a memory. The home address never leaves the keeper's device.",
      [("Entry", "Keeper's memory, kept apart from the mechanical facts"), ("Route", '<span class="fig">118</span> km, <span class="fig">05:42</span> start'), ("Privacy", "Start and finish trimmed before sharing")],
-     "drive", "A long road with a mountain in the background. Photograph: Andrew Svk, Unsplash."),
+     shot("drive", "118 km &middot; 05:42 start")),
     ("", "Years later, it reads whole", "Work, evidence, people and memory in one dated history, ready for the next keeper.",
      [("Entries", '<span class="fig">31</span>, each with its source'), ("Gaps", "Two periods with no record found, shown plainly"), ("Handover", "The whole history travels with the car")],
-     "reflect", "A red and black steering wheel. Photograph: Stephanie Valencia, Unsplash."),
+     shot("gate", "31 entries &middot; The next keeper")),
 ]
 moments = ""
-for i, (mk, h, p, facts, img, alt) in enumerate(MOMENTS):
+for mk, h, p, facts, fig in MOMENTS:
     dl = "".join(f"<dt>{a}</dt><dd>{b}</dd>" for a, b in facts)
     moments += f"""<article class="moment">
   <span class="mark{(" " + mk) if mk else ""}" aria-hidden="true"></span>
-  <div><h2 class="h3">{h}</h2><p class="muted" style="margin-top:8px">{p}</p><dl class="facts">{dl}</dl></div>
-  <figure class="photo"><img src="/assets/hero/{img}_1280.webp" alt="{alt}" width="1280" height="853" loading="{"eager" if i == 0 else "lazy"}"><figcaption>{alt.split(". ", 1)[1]}</figcaption></figure>
+  <div class="moment-text"><h2 class="h3">{h}</h2><p class="muted">{p}</p><dl class="facts">{dl}</dl></div>
+  <div class="moment-art">{fig}</div>
 </article>
 """
 record = head("The record, Datum Atelier",
               "One car, one dated history: every entry says where it came from and what supports it, and gaps are shown plainly.",
               "/record.html")
 record += header("record")
-record += sec(f"""<span class="label">The record</span>
-<h1>One car, one record.</h1>
-<p class="lede">Four moments from an imagined car's life, kept in one dated history. Every entry says where it came from and what supports it.</p>
-<p class="note">Illustrative specimen. The car, people and entries are imagined. The filled marker shows a change of keeper.</p>""",
-              art=specimen(("paper", "entry"), cap='<span class="sp-hand">The ink fades. The record holds.</span>'),
-              wide=f'<div class="timeline">{moments}</div>')
-record += sec(f"""<span class="label">The evidence ladder</span>
+record += hero("The record", "One car, one record.",
+               """<p class="lede">Four moments from an imagined car's life, kept in one dated history. Every entry says where it came from and what supports it.</p>
+  <p class="note">Illustrative specimen. The car, people and entries are imagined. The filled marker shows a change of keeper.</p>""",
+               still="record")
+record += spine(f'<div class="timeline">{moments}</div>\n'
+                + sec(f"""<span class="label">The evidence ladder</span>
 <h2>Recorded, supported, corroborated.</h2>
 <p class="lede sm">The record never claims more than it can support. It does not certify ownership, condition or mileage.</p>
 <div class="cols c3 ladder">
-  <div><h3>Recorded</h3><p>Each entry carries a source, a date and the person who made it.</p>{tag("In development")}</div>
-  <div><h3>Supported by evidence</h3><p>Invoices, photographs and documents sit beside the claim they support.</p>{tag("In development")}</div>
+  <div><h3>Recorded</h3><p>Each entry carries a source, a date and the person who made it.</p></div>
+  <div><h3>Supported by evidence</h3><p>Invoices, photographs and documents sit beside the claim they support.</p></div>
   <div><h3>Independently corroborated</h3><p>A second qualified party confirms the work, so one voice is never the only witness.</p>{tag("Planned")}</div>
 </div>""")
-record += sec(f"""<span class="label">What isn't there</span>
+                + sec(f"""<span class="label">What isn't there</span>
 <h2>Gaps are part of the story.</h2>
 <p class="lede sm">A missing year is shown as "no record found", never hidden and never called neglect. Keepers can explain a gap, for example a car laid up off the road, and official records can support the explanation.</p>
 {tag("Planned")}""", cls="gap")
-record += sec(f"""<span class="label">How it works</span>
+                + sec(f"""<span class="label">How it works</span>
 <h2>From the garage to the record.</h2>
 <ol class="steps s4">
   <li><h3>The car</h3><p>Kept in the garage, used on the road.</p></li>
@@ -348,7 +299,7 @@ record += sec(f"""<span class="label">How it works</span>
   <li><h3>The work</h3><p>Recorded at the ramp and signed by the person who did it.</p></li>
   <li><h3>The record</h3><p>Evidence beside each entry, in one history that lasts.</p></li>
 </ol>
-{cta("/invite.html", "Request an invitation", "/keepers.html", "For keepers")}""", cls="last")
+{cta("/invite.html", "Request an invitation", "/keepers.html", "For keepers")}""", cls="last"))
 record += footer() + end()
 
 # ---------------------------------------------------------------- keepers
@@ -356,13 +307,13 @@ keepers = head("For keepers and collectors, Datum Atelier",
                "Keep the story your car has earned: every service, receipt and drive, with its evidence beside it and the gaps in plain sight.",
                "/keepers.html")
 keepers += header("keepers")
-keepers += sec(f"""<span class="label">For keepers and collectors</span>
-<h1>Keep the story your car has earned.</h1>
-<p class="lede">One dated history for each car. Evidence beside every entry. Your own notes and memories kept apart from the mechanical facts.</p>
-{cta("/invite.html?role=owner", "Request an invitation")}""",
-               art=specimen(("paper",), cap="Illustrative specimen: the car, people and entries are imagined. Photograph: Egor Vikhrev, Unsplash."))
-keepers += sec(f"""<span class="label">What worries keepers, answered</span>
+keepers += hero("For keepers and collectors", "Keep the story your car has earned.",
+                f"""<p class="lede">One dated history for each car. Evidence beside every entry. Your own notes and memories kept apart from the mechanical facts.</p>
+  {cta("/invite.html?role=owner", "Request an invitation")}""",
+                still="layby")
+keepers += spine(sec(f"""<span class="label">What worries keepers, answered</span>
 <h2>The usual ways a car's history gets lost.</h2>
+{specimen(("paper",))}
 <div class="rows">
   {row("Paperwork goes missing", "Photograph a receipt once and it stays with the car's record, next to the work it proves.", "In development")}
   {row("Gaps cost money at sale", "Gaps are shown plainly, with room to explain them, so a buyer is not left guessing.", "Planned")}
@@ -370,11 +321,11 @@ keepers += sec(f"""<span class="label">What worries keepers, answered</span>
   {row("The app shuts down", "Export everything as a PDF and an open data file, and keep a copy that opens without us.", "Planned")}
   {row("Being sold to", "No adverts, no insurance upsell, and your data is not sold.", "Live")}
 </div>""")
-keepers += sec(f"""<span class="label">Several cars</span>
+                 + sec(f"""<span class="label">Several cars</span>
 <h2>One record per car, ready for any handover.</h2>
 <p class="lede sm">Export a car's full history for an insurer, an auction house or your family, in a form they can read without an account.</p>
 {tag("Planned")}
-{cta("/invite.html?role=collector", "Request an invitation as a collector", "/record.html", "See a specimen record")}""", cls="last")
+{cta("/invite.html?role=collector", "Request an invitation as a collector", "/record.html", "See a specimen record")}""", cls="last"))
 keepers += footer() + end()
 
 # ---------------------------------------------------------------- workshops
@@ -382,12 +333,11 @@ workshops = head("For workshops and technicians, Datum Atelier",
                  "Your work, signed and kept with the car. Designed for independent specialists: log a job at the ramp from the invoice you already send.",
                  "/workshops.html")
 workshops += header("workshops")
-workshops += sec(f"""<span class="label">For workshops and technicians</span>
-<h1>Your work, signed and kept with the car.</h1>
-<p class="lede">Designed for independent specialists who want good work to stay visible long after the car leaves the ramp.</p>
-{cta("/invite.html?role=workshop", "Join the workshop pilot")}""",
-                 art=specimen(("entry",), cap="Illustrative specimen: the car, people and entries are imagined. Photograph: Ahmet Debelemez, Unsplash."))
-workshops += sec(f"""<span class="label">How it would work</span>
+workshops += hero("For workshops and technicians", "Your work, signed and kept with the car.",
+                  f"""<p class="lede">Designed for independent specialists who want good work to stay visible long after the car leaves the ramp.</p>
+  {cta("/invite.html?role=workshop", "Join the workshop pilot")}""",
+                  still="atelier")
+workshops += spine(sec(f"""<span class="label">How it would work</span>
 <h2>No new software. A minute at the ramp.</h2>
 <ol class="steps">
   <li><h3>Scan or forward</h3><p>Scan the car's code, or forward the invoice you already email to the customer.</p></li>
@@ -395,17 +345,18 @@ workshops += sec(f"""<span class="label">How it would work</span>
   <li><h3>Signed and kept</h3><p>The entry carries your name and stays with the car through every keeper.</p></li>
 </ol>
 <p class="note">{tag("Planned")} &nbsp;This is the design we want to test with workshops, not a working service yet.</p>""")
-workshops += sec(f"""<span class="label">What is in it for you</span>
+                   + sec(f"""<span class="label">What is in it for you</span>
 <h2>Credit where the work happens.</h2>
+{specimen(("entry",))}
 <div class="rows">
   {row("Your name on your work", "Every car you have worked on carries a signed record of what you did.", "Planned")}
   {row("Fewer disputes", "The invoice and photographs sit beside the claim, so questions are settled by evidence.", "Planned")}
   {row("What we will not do", "No ratings, no leaderboards, no selling your customers' data, and no system to replace the one you run.", "Live")}
 </div>""")
-workshops += sec(f"""<span class="label">The pilot</span>
+                   + sec(f"""<span class="label">The pilot</span>
 <h2>We are looking for a few independent workshops to shape this with us.</h2>
 <p class="lede sm">A short conversation, then trying early versions on real jobs if it suits you. No cost, and no commitment.</p>
-{cta("/invite.html?role=workshop", "Join the workshop pilot")}""", cls="last")
+{cta("/invite.html?role=workshop", "Join the workshop pilot")}""", cls="last"))
 workshops += footer() + end()
 
 # ---------------------------------------------------------------- buyers
@@ -413,21 +364,21 @@ buyers = head("For buyers, Datum Atelier",
               "Know what you're buying, and what's missing: a Datum record shows how each entry is supported and where the history has gaps.",
               "/buyers.html")
 buyers += header("buyers")
-buyers += sec(f"""<span class="label">For the next keeper</span>
-<h1>Know what you're buying, and what's missing.</h1>
-<p class="lede">When a car comes with a Datum record, you see how each entry is supported before you hand over the money.</p>
-{cta("/record.html", "See a specimen record")}""")
-buyers += sec(f"""<span class="label">What a buyer sees</span>
+buyers += hero("For the next keeper", "Know what you're buying, and what's missing.",
+               f"""<p class="lede">When a car comes with a Datum record, you see how each entry is supported before you hand over the money.</p>
+  {cta("/record.html", "See a specimen record")}""",
+               still="gate")
+buyers += spine(sec(f"""<span class="label">What a buyer sees</span>
 <h2>The whole history, graded honestly.</h2>
 <div class="rows">
   {row("Every entry graded", "Recorded, supported by evidence, or independently corroborated. You see which.", "In development")}
   {row("Gaps in plain sight", "Missing periods show as \"no record found\", with any explanation the keeper has given.", "Planned")}
   {row("Nothing quietly removed", "The seller cannot hide entries before a sale. A removal leaves a visible mark.", "Planned")}
 </div>""")
-buyers += sec(f"""<span class="label">What a record cannot do</span>
+                + sec(f"""<span class="label">What a record cannot do</span>
 <h2>A good record is not an inspection.</h2>
 <p class="lede sm">A Datum record does not prove ownership, condition or that a mileage reading is true. Check the car's official history and have it inspected by someone you trust.</p>
-{cta("/invite.html?role=other", "Request an invitation", "/keepers.html", "For keepers")}""", cls="last")
+{cta("/invite.html?role=other", "Request an invitation", "/keepers.html", "For keepers")}""", cls="last"))
 buyers += footer() + end()
 
 # ---------------------------------------------------------------- partners
@@ -435,28 +386,30 @@ partners = head("Partners and press, Datum Atelier",
                 "Clubs, registers, heritage bodies, industry and press: certificates count as evidence in the record, shared only with the keeper's permission.",
                 "/partners.html")
 partners += header("partners")
-partners += sec(f"""<span class="label">Clubs, industry and press</span>
-<h1>Your certificates count as evidence.</h1>
-<p class="lede">Datum works alongside the people who already keep marque history. It recognises your records, and never replaces them.</p>
-{cta("/invite.html?role=other", "Start a conversation")}""")
-partners += sec(f"""<span class="label">Who we want to talk to</span>
+partners += hero("Clubs, industry and press", "Your certificates count as evidence.",
+                 f"""<p class="lede">Datum works alongside the people who already keep marque history. It recognises your records, and never replaces them.</p>
+  {cta("/invite.html?role=other", "Start a conversation")}""",
+                 still="drive")
+# every line here is planned, so the entry says so once instead of on each line
+partners += spine(sec(f"""<span class="label">Who we want to talk to</span>
 <h2>Partners in the car's life.</h2>
+{tag("Planned")}
 <div class="rows">
-  {row("Clubs, registers and heritage bodies", "Certificates and register entries can sit in the record as evidence, credited to you. Datum has no marketplace and does not compete for your members.", "Planned")}
-  {row("Insurers, valuers and auction houses", "Records shared only with the keeper's permission, in open formats you can read without an account.", "Planned")}
-  {row("Garage software", "Connections to the systems workshops already use, so nobody types a job twice.", "Planned")}
+  {row("Clubs, registers and heritage bodies", "Certificates and register entries can sit in the record as evidence, credited to you. Datum has no marketplace and does not compete for your members.", "")}
+  {row("Insurers, valuers and auction houses", "Records shared only with the keeper's permission, in open formats you can read without an account.", "")}
+  {row("Garage software", "Connections to the systems workshops already use, so nobody types a job twice.", "")}
 </div>""")
-partners += sec(f"""<span class="label">Engineering directions</span>
+                  + sec(f"""<span class="label">Engineering directions</span>
 <h2>Further out, and clearly labelled.</h2>
 <p class="lede sm">The record comes first. These are directions under exploration, with no performance claims or launch dates.</p>
 <div class="cols c2">
-  <div><h3>Datum ADAS</h3><p>Presenting the car's own information in the windscreen: navigation, diagnostics and its record, with no subscription fees and no data selling. Early technology preview, SAE Level 0.</p>{tag("Planned")}</div>
-  <div><h3>Vision intelligence</h3><p>Computer vision that understands the scene on the device, rather than streaming footage to a cloud.</p>{tag("Planned")}</div>
+  <div><h3>Datum ADAS</h3><p>Presenting the car's own information in the windscreen: navigation, diagnostics and its record, with no subscription fees and no data selling. Early technology preview, SAE Level 0.</p></div>
+  <div><h3>Vision intelligence</h3><p>Computer vision that understands the scene on the device, rather than streaming footage to a cloud.</p></div>
 </div>""")
-partners += sec(f"""<span class="label">Press and investors</span>
+                  + sec(f"""<span class="label">Press and investors</span>
 <h2>Who is behind Datum.</h2>
 <p class="lede sm">Datum Atelier is an independent project run by {OPERATOR}. Write to {EMAIL}.</p>
-{cta("/invite.html?role=other", "Start a conversation")}""", cls="last")
+{cta("/invite.html?role=other", "Start a conversation")}""", cls="last"))
 partners += footer() + end()
 
 # ---------------------------------------------------------------- invite
@@ -464,15 +417,11 @@ invite = head("Request an invitation, Datum Atelier",
               "Request an invitation to try Datum. We invite keepers and workshops in small groups, so we can talk to every one.",
               "/invite.html")
 invite += header("invite")
-invite += sec("""<span class="label">Invitation</span>
-<h1>Request an invitation.</h1>
-<div class="invite-grid">
-  <div>
-    <p class="lede" id="invite-lede" data-live="We invite keepers and workshops in small groups, so we can talk to every one. We use your email only to arrange that.">This form is a preview. It does not send an invitation request or collect your details yet.</p>
-    <p class="note">Free while in development. Pricing will be published before anyone pays.</p>
-    <p class="note prose"><a href="/privacy.html">Privacy and site information</a></p>
-  </div>
-  <form class="invite-form" id="invite-form" novalidate data-endpoint="/api/invite" data-sitekey="">
+invite += hero("Invitation", "Request an invitation.",
+               """<p class="lede" id="invite-lede" data-live="We invite keepers and workshops in small groups, so we can talk to every one. We use your email only to arrange that.">This form is a preview. It does not send an invitation request or collect your details yet.</p>
+  <p class="note">Free while in development. Pricing will be published before anyone pays. <a href="/privacy.html">Privacy and site information</a></p>""",
+               still="garage", cls="short")
+invite += spine(sec("""<form class="invite-form" id="invite-form" novalidate data-endpoint="/api/invite" data-sitekey="">
     <div class="field">
       <label for="if-email">Email</label>
       <input id="if-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="254" placeholder="you@example.com" aria-describedby="if-email-err">
@@ -495,8 +444,7 @@ invite += sec("""<span class="label">Invitation</span>
     <div id="if-turnstile" class="turnstile-slot"></div>
     <button class="btn primary" type="submit">Preview response</button>
     <p class="form-note" id="form-note" role="status" aria-live="polite">Preview only. Nothing leaves your device yet.</p>
-  </form>
-</div>""", cls="last")
+  </form>""", cls="last form-sec"))
 invite += footer() + end(f'<script src="{v("invite.js")}" defer></script>\n')
 
 # ---------------------------------------------------------------- privacy
@@ -504,21 +452,20 @@ privacy = head("Privacy and site information, Datum Atelier",
                "Who runs datumatelier.uk, what the site stores and sends, and your rights.",
                "/privacy.html")
 privacy += header("privacy")
-privacy += sec(f"""<span class="label">Site information</span>
-<h1>Privacy and site information</h1>
-<p class="lede">Who runs this website, what it stores and sends, and what you can ask of us. Written for the site as it works today.</p>
-<div class="prose">
-<h2 style="margin-top:40px">Who runs this site</h2>
-<p style="margin-top:10px">Datum Atelier is an independent automotive software project in development. It is a trading name, not a limited company.</p>
+privacy += hero("Site information", "Privacy and site information",
+                '<p class="lede">Who runs this website, what it stores and sends, and what you can ask of us. Written for the site as it works today.</p>')
+privacy += spine(sec(f"""<div class="prose">
+<h2>Who runs this site</h2>
+<p>Datum Atelier is an independent automotive software project in development. It is a trading name, not a limited company.</p>
 <dl class="facts"><dt>Operated by</dt><dd>{OPERATOR}</dd><dt>Email</dt><dd>{EMAIL}</dd></dl>
 
-<h2 style="margin-top:40px">What this site collects today</h2>
-<p style="margin-top:10px"><b>Form status: preview.</b> The invitation form does not send anything yet, and nothing you enter leaves your device. When it is switched on, this line will say so and give the date.</p>
-<p style="margin-top:10px">There are no advertising or tracking cookies on this site, and the site stores nothing in your browser.</p>
-<p style="margin-top:10px"><b>Visit counts.</b> We use Cloudflare Web Analytics to see how many people visit and which pages they read. It does not use cookies or store anything in your browser, and it does not identify you. It records the page visited, the page you came from, your browser and device type, and your approximate country. See the <a href="https://www.cloudflare.com/web-analytics/">Cloudflare Web Analytics page</a> and the <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare privacy policy</a>.</p>
+<h2>What this site collects today</h2>
+<p><b>Form status: preview.</b> The invitation form does not send anything yet, and nothing you enter leaves your device. When it is switched on, this line will say so and give the date.</p>
+<p>There are no advertising or tracking cookies on this site, and the site stores nothing in your browser.</p>
+<p><b>Visit counts.</b> We use Cloudflare Web Analytics to see how many people visit and which pages they read. It does not use cookies or store anything in your browser, and it does not identify you. It records the page visited, the page you came from, your browser and device type, and your approximate country. See the <a href="https://www.cloudflare.com/web-analytics/">Cloudflare Web Analytics page</a> and the <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare privacy policy</a>.</p>
 
-<h2 style="margin-top:40px">If you request an invitation</h2>
-<p style="margin-top:10px">Once the form is switched on, this is exactly what happens to what you send.</p>
+<h2>If you request an invitation</h2>
+<p>Once the form is switched on, this is exactly what happens to what you send.</p>
 <dl class="facts">
   <dt>What we keep</dt><dd>Your email address, the option that describes you (keeper, collector, workshop or something else), the note you write if any, and whether you asked for news by email, with the exact wording you agreed to and the date.</dd>
   <dt>Why</dt><dd>To invite you to try Datum and talk to you about it. If, and only if, you tick the separate news box, to send occasional news about Datum.</dd>
@@ -528,27 +475,27 @@ privacy += sec(f"""<span class="label">Site information</span>
   <dt>How long</dt><dd>Deleted automatically 24 months after you last sent the form, or sooner if you ask.</dd>
   <dt>Who sees it</dt><dd>Only the person who runs Datum. It is not sold, published or shared.</dd>
 </dl>
-<p style="margin-top:10px">Sending the form does not trigger an automatic email.</p>
+<p>Sending the form does not trigger an automatic email.</p>
 
-<h2 style="margin-top:40px">Hosting and security</h2>
-<p style="margin-top:10px">The site is hosted by GitHub Pages and delivered through Cloudflare. To deliver and protect the site, they process technical information about each request, such as your IP address and browser type. Cloudflare may run a security check and set a cookie that is strictly necessary to tell people from automated traffic. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a> and the <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare privacy policy</a>.</p>
+<h2>Hosting and security</h2>
+<p>The site is hosted by GitHub Pages and delivered through Cloudflare. To deliver and protect the site, they process technical information about each request, such as your IP address and browser type. Cloudflare may run a security check and set a cookie that is strictly necessary to tell people from automated traffic. See the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub privacy statement</a> and the <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare privacy policy</a>.</p>
 
-<h2 style="margin-top:40px">Your rights</h2>
-<p style="margin-top:10px">Under UK data protection law you can ask what information we hold about you, and ask for it to be corrected or deleted. Write to {EMAIL}. If you are unhappy with how we handle your information, you can complain to the Information Commissioner's Office at <a href="https://ico.org.uk/make-a-complaint/">ico.org.uk</a>.</p>
+<h2>Your rights</h2>
+<p>Under UK data protection law you can ask what information we hold about you, and ask for it to be corrected or deleted. Write to {EMAIL}. If you are unhappy with how we handle your information, you can complain to the Information Commissioner's Office at <a href="https://ico.org.uk/make-a-complaint/">ico.org.uk</a>.</p>
 
-<h2 style="margin-top:40px">Photographs and type</h2>
-<p style="margin-top:10px">Photographs by Egor Vikhrev, Ahmet Debelemez, Andrew Svk and Stephanie Valencia, used under the free Unsplash Licence and shown in black and white. Every vehicle shown is illustrative, not a customer car. Typefaces: Archivo, Inter, IBM Plex Mono and Caveat, used under the SIL Open Font Licence.</p>
-<p class="note" style="margin-top:28px">Last updated 12 November 2026.</p>
-</div>""", cls="last")
+<h2>Pictures and type</h2>
+<p>The car on this site, the Datum coupé, is imagined. It and its road are drawn in code for Datum Atelier, and every picture of it is a frame of that drawing, not a photograph or a customer's car. Typefaces: Archivo, Inter and IBM Plex Mono, used under the SIL Open Font Licence.</p>
+<p class="note">Last updated 20 December 2026.</p>
+</div>""", cls="last"))
 privacy += footer() + end()
 
 # ---------------------------------------------------------------- 404
 notfound = head("No record at this address, Datum Atelier", "This page does not exist. It may have moved when the Datum Atelier site was reorganised.", "/404.html", robots="noindex")
 notfound += header("")
-notfound += sec(f"""<span class="label">404</span>
-<h1>No record found at this address.</h1>
-<p class="lede">The page may have moved when the site was reorganised. Start again from the beginning.</p>
-{cta("/", "Go to the home page", "/record.html", "See a specimen record")}""", cls="last")
+notfound += hero("404", "No record found at this address.",
+                 f"""<p class="lede">The page may have moved when the site was reorganised. Start again from the beginning.</p>
+  {cta("/", "Go to the home page", "/record.html", "See a specimen record")}""",
+                 still="junction", cls="solo")
 notfound += footer() + end()
 
 
@@ -563,17 +510,34 @@ def drive_look(html):
                 .replace("</body>", '<script src="%s" defer></script>\n</body>' % v("pages.js"), 1))
 
 
-# index.html is not written here. The home page is the scroll-driven 3D road, built from the
-# drive-source branch of this repository (npm run build there, then copy dist/index.html and
-# dist/assets/drive/ here). Its copy follows `home` above word for word; change both together.
+# compact.html was the noindex preview address of the previous home page. The whole site on one
+# page now lives at /overview.html (made with the home page), so the old address goes there.
+MOVED = """<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datum Atelier</title>
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url=/overview.html">
+<script>location.replace('/overview.html' + location.hash)</script>
+</head>
+<body style="margin:0;background:#050505;color:#fff;font:16px/1.5 system-ui,sans-serif">
+<p style="padding:24px">This page has moved: <a href="/overview.html" style="color:#fff">the whole site on one page</a>.</p>
+</body>
+</html>
+"""
+
+# index.html and overview.html are not written here. The home page is the scroll-driven 3D road,
+# built from the drive-source branch of this repository (npm run build there, then
+# npm run publish-to -- <this checkout>, which copies index.html, overview.html and assets/drive/).
 PAGES = {
     "record.html": record, "keepers.html": keepers, "workshops.html": workshops,
     "buyers.html": buyers, "partners.html": partners, "invite.html": invite, "privacy.html": privacy,
     "404.html": notfound,
 }
 PAGES = {name: drive_look(html) for name, html in PAGES.items()}
-# compact.html is the old noindex preview address: keep it as a copy of the previous home page, not indexed.
-PAGES["compact.html"] = home.replace('<meta name="robots" content="index, follow">', '<meta name="robots" content="noindex">').replace(f'<link rel="canonical" href="{SITE}/">', "")
+PAGES["compact.html"] = MOVED
 
 for name, html in PAGES.items():
     (ROOT / name).write_text(html, encoding="utf-8")
@@ -581,7 +545,7 @@ for name, html in PAGES.items():
 urls = ["/", "/record.html", "/keepers.html", "/workshops.html", "/buyers.html", "/partners.html", "/invite.html", "/privacy.html"]
 sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
 for u in urls:
-    sitemap += f"  <url>\n    <loc>{SITE}{u}</loc>\n    <lastmod>2026-11-12</lastmod>\n  </url>\n"
+    sitemap += f"  <url>\n    <loc>{SITE}{u}</loc>\n    <lastmod>2026-12-20</lastmod>\n  </url>\n"
 sitemap += "</urlset>\n"
 (ROOT / "sitemap.xml").write_text(sitemap, encoding="utf-8")
 print("built", ", ".join(PAGES))
