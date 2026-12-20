@@ -26,6 +26,7 @@ const NOT_PUBLISHED = [
   'assets/hero/rainy_911.webp',
   'assets/hero/og-compact-1200x630.jpg',
   'fonts/Archivo-Ital-Var.woff2',
+  'fonts/Caveat-500.woff2',
   'fonts/InstrumentSerif-400.woff2',
   'fonts/InstrumentSerif-400i.woff2',
   'fonts/Manrope-400.woff2',
@@ -82,9 +83,6 @@ export default defineConfig({
     assetsDir: 'assets/drive',
     // three.js is one chunk (~190 KB gzipped) loaded only in drive mode; the budget is 250 KB
     chunkSizeWarningLimit: 800,
-    // PREVIEW=1 also builds the design preview (hybrid.html) beside the site, for review only;
-    // the site's own build, and so what gets published, is unchanged without it
-    ...(process.env.PREVIEW ? { rollupOptions: { input: { main: resolve('index.html'), hybrid: resolve('hybrid.html') } } } : {}),
   },
 });
 

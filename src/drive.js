@@ -27,7 +27,7 @@ const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
 const SHOTS = {
   phone: {
     travel: { yaw: 0, pitch: 46, dist: 30, fov: 48, at: 0, ahead: 9, lift: 0.5, k: 0.346, free: 0.917, face: 0 },
-    garage: { yaw: 180, pitch: 21, dist: 17, fov: 40, at: 0, ahead: 0, lift: 2.1, k: 0.383, free: 0.592, face: 0 },
+    garage: { yaw: 180, pitch: 21, dist: 17, fov: 40, at: 0, ahead: 0, lift: 2.1, k: 0.47, free: 0.592, face: 0 },   // the sign sits clear of Skip the drive
     record: { yaw: 4, pitch: 52, dist: 34, fov: 44, at: 0.44, ahead: 0, lift: 0, k: 0.347, free: 0.539, face: 0 },
     junction: { yaw: 0, pitch: 72, dist: 38, fov: 46, at: 0.6, ahead: 0, lift: 0, k: 0.341, free: 0.608, face: 0 },
     roadworks: { yaw: 0, pitch: 62, dist: 41, fov: 46, at: 0, ahead: 10, lift: 0, k: 0.311, free: 0.602, face: 0 },
@@ -63,7 +63,7 @@ export async function start({ startAt = null } = {}) {
   // Signs are hand-lettered on canvases, so wait for the site's fonts first.
   try {
     await Promise.race([
-      Promise.all(['700 80px Archivo', '500 54px Caveat', '600 52px "IBM Plex Mono"'].map((f) => document.fonts.load(f))),
+      Promise.all(['700 80px Archivo', '600 50px Archivo', '600 52px "IBM Plex Mono"'].map((f) => document.fonts.load(f))),
       new Promise((r) => setTimeout(r, 1500)),
     ]);
   } catch (e) { /* draw with fallbacks */ }
@@ -167,7 +167,6 @@ export async function start({ startAt = null } = {}) {
   });
   const sideL = document.querySelector('.rd-side.l'), sideR = document.querySelector('.rd-side.r');
   const thread = document.querySelector('.rd-thread path'), threadSvg = document.querySelector('.rd-thread');
-  const caption = document.querySelector('.rd-caption');
   const appImg = document.querySelector('#stop-record .rd-app img');
 
   /* ---------- smooth scroll ---------- */
@@ -202,7 +201,7 @@ export async function start({ startAt = null } = {}) {
       if (s.extra === extra && s.svh === svh && s.h === h) return;
       s.extra = extra; s.svh = svh; s.h = h;
       s.card.style.top = `${Math.round(stick - extra)}px`;
-      s.el.style.minHeight = extra ? `calc(${i === stops.length - 1 ? 150 : 200}vh + ${extra}px)` : '';
+      s.el.style.minHeight = extra ? `calc(${i === stops.length - 1 ? 110 : 150}vh + ${extra}px)` : '';   // road.css: a stop's height on phones
     });
   }
   // desktop: each stop's words sit in their column, centred in the height below the route
@@ -220,7 +219,7 @@ export async function start({ startAt = null } = {}) {
   // carries on rising until its sticky top holds it fully on screen.
   let lastW = 0, lastH = 0, needRender = true, signRect = null;
   const topBar = document.querySelector('.top');
-  // The header's lower edge on screen. The route, the skip sign and the caption hang from it (--top-h),
+  // The header's lower edge on screen. The route and the skip sign hang from it (--top-h),
   // and the camera frames the scene below it. Phones held upright and desktops: the header stays at the
   // top, so this is its height. A phone on its side: the header scrolls away (held, it would take a third
   // of the height) and they rise with it to the top edge; the loop follows it.
@@ -297,7 +296,9 @@ export async function start({ startAt = null } = {}) {
   // focus inside a stop's words drives the car there, even if the browser's own focus scroll already
   // brought the words into view before the car arrived
   stops.forEach((s, i) => s.el.addEventListener('focusin', () => { if (mode === 'drive' && Math.abs(carT - s.t) > 0.002) go(i); }));
-  if (location.hash === '#instrument') requestAnimationFrame(() => go(stops.findIndex((s) => s.id === 'rev')));
+  // an old link to the rev counter (#instrument) opens at its stop while the page has one
+  const revStop = stops.findIndex((s) => s.id === 'rev');
+  if (location.hash === '#instrument' && revStop >= 0) requestAnimationFrame(() => go(revStop));
 
   /* ---------- REV: the painted dial and the car answer the real control ---------- */
   let revHeld = false, rpm = 0;
@@ -770,15 +771,13 @@ export async function start({ startAt = null } = {}) {
     if (props.keeperMark) props.keeperMark.scale.setScalar(Math.max(0.001, 1 - Math.pow(1 - smooth(0.975, 1, carT), 3)));
     shared.uTime.value = time / 1000;
 
-    // over the road: the side fades behind the words (desktop), the honest caption at the start,
-    // and at 01 · Add the crimson line running out of the road into the app's own line
+    // over the road: the side fades behind the words (desktop), and at 01 · Add the crimson line running out of the road into the app's own line
     if (!mobile) {
       let l = 0, r = 0;
       for (const st of stops) { if (st.left) l = Math.max(l, st.vis); else r = Math.max(r, st.vis); }
       if (sideL) sideL.style.opacity = (skipping ? 0 : l).toFixed(3);
       if (sideR) sideR.style.opacity = (skipping ? 0 : r).toFixed(3);
     }
-    if (caption) caption.style.opacity = (skipping ? 0 : 1 - smooth(0, 0.03, carT)).toFixed(3);
     const rec = stops.find((st) => st.id === 'record');
     if (thread && rec && appImg && rec.vis > 0.02 && !skipping) {
       const r = appImg.getBoundingClientRect();
