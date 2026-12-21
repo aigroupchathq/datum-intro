@@ -21,7 +21,7 @@ import { fill, inkLines, CRIMSON } from './ink.js';
 
 const LENGTH = 4.4;
 
-export async function loadCarModel(url, { yaw = 0, inkAngle = 30, style = 'ink' } = {}) {
+export async function loadCarModel(url, { yaw = 0, inkAngle = 30, style = 'ink', fill = 1 } = {}) {
   const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
     import('three/examples/jsm/loaders/GLTFLoader.js'),
     import('three/examples/jsm/libs/meshopt_decoder.module.js'),
@@ -31,16 +31,18 @@ export async function loadCarModel(url, { yaw = 0, inkAngle = 30, style = 'ink' 
   const gltf = await loader.loadAsync(url);
   const model = gltf.scene;
 
-  // orient, then normalise: LENGTH long, centred on x/z, sitting on y = 0
+  // orient, then normalise: LENGTH long, centred on x/z, sitting on y = 0. Measured from the vertices
+  // themselves: a box from each part's own bounds swells for any part saved turned (a wheel caught
+  // mid-spin), and Car Concept's wheels made it 16 cm deeper than the car, so the car floated above the road
   const root = new THREE.Group();
   model.rotation.y = THREE.MathUtils.degToRad(yaw);
   root.add(model);
   root.updateMatrixWorld(true);
-  let box = new THREE.Box3().setFromObject(model);
+  let box = new THREE.Box3().setFromObject(model, true);
   const size = box.getSize(new THREE.Vector3());
   model.scale.multiplyScalar(LENGTH / Math.max(size.z, 1e-6));
   root.updateMatrixWorld(true);
-  box = new THREE.Box3().setFromObject(model);
+  box = new THREE.Box3().setFromObject(model, true);
   const c = box.getCenter(new THREE.Vector3());
   model.position.sub(new THREE.Vector3(c.x, box.min.y, c.z));
   root.updateMatrixWorld(true);
@@ -51,7 +53,7 @@ export async function loadCarModel(url, { yaw = 0, inkAngle = 30, style = 'ink' 
     if (/wheel/.test(own) && !/steer/.test(own) && !wheelNodes.some((w) => isAncestor(w, o))) wheelNodes.push(o);
   });
 
-  if (style === 'pbr') return { root, wheelNodes, lamps: dressPbr(model) };
+  if (style === 'pbr') return { root, wheelNodes, lamps: dressPbr(model, { fill }) };
 
   // the ink look: flat-shaded fills from the model's own colours, inked edges
   model.traverse((o) => {
@@ -69,8 +71,10 @@ export async function loadCarModel(url, { yaw = 0, inkAngle = 30, style = 'ink' 
 }
 
 /* The lit model: tinted glass that reflects the night, lamps the drive can switch, nothing that
-   casts into the (still) shadow map. Returns the lamp materials with their full strengths. */
-function dressPbr(model) {
+   casts into the (still) shadow map. Returns the lamp materials with their full strengths.
+   fill: how much of the scene's sky-and-ground light (the hemisphere) reaches the car. Below 1 the
+   bodywork is shaped by its reflections, as a lacquered car is at night, rather than lit flat all over. */
+function dressPbr(model, { fill = 1 } = {}) {
   const lamps = { head: [], tail: [], signal: [] };
   const seen = new Set();
   model.traverse((o) => {
@@ -82,17 +86,32 @@ function dressPbr(model) {
       if (seen.has(m)) continue;
       seen.add(m);
       const n = (m.name || '').toLowerCase();
+      if (fill !== 1 && m.isMeshStandardMaterial) dimHemisphere(m, fill);
+      if (/^tire|^tyre/.test(n)) { m.roughness = Math.max(m.roughness, 0.88); m.color.multiplyScalar(0.8); }   // rubber: matt, near black
       if (/glass|window/.test(n)) {
         m.transparent = true; m.depthWrite = false;
         m.envMapIntensity = 1.6;         // glass is mostly reflection at night
       }
       if (n === 'headlight') lamps.head.push([m, m.emissiveIntensity || 1]);
-      else if (n === 'brakelight') lamps.tail.push([m, m.emissiveIntensity || 1]);
+      else if (n === 'brakelight') lamps.tail.push([m, (m.emissiveIntensity || 1) * 1.6]);   // bright enough to bloom (post.js)
       else if (n === 'signallight') lamps.signal.push([m, m.emissiveIntensity || 1]);
     }
     if (mats.some((m) => m.transparent)) o.renderOrder = 2;   // after the opaque body, before the ground glow
   });
   return lamps;
+}
+
+// the hemisphere light's share of a material's diffuse light, scaled by k (one shader per k)
+function dimHemisphere(m, k) {
+  const chunk = THREE.ShaderChunk.lights_fragment_begin.replace(
+    'irradiance += getHemisphereLightIrradiance', `irradiance += ${k.toFixed(3)} * getHemisphereLightIrradiance`);
+  const prev = m.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    prev?.call(m, sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_begin>', chunk);
+  };
+  m.customProgramCacheKey = () => `hemi${k.toFixed(3)}`;
+  m.needsUpdate = true;
 }
 
 function isAncestor(a, o) { for (let p = o.parent; p; p = p.parent) if (p === a) return true; return false; }
