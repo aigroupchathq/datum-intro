@@ -3,6 +3,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { solid, fill, inkLines, CRIMSON } from './ink.js';
 import { buildCoupe } from './coupe.js';
 import { lendEnvironment } from './night-env.js';
+import { HorizontalBlurShader } from 'three/examples/jsm/shaders/HorizontalBlurShader.js';
+import { VerticalBlurShader } from 'three/examples/jsm/shaders/VerticalBlurShader.js';
 
 /* A stylised early-90s coupé, made from a single side profile.
    Forward is +Z. Roughly 4.4 m long, 1.8 m wide. Fully code-built.
@@ -48,7 +50,7 @@ function shapedExtrude(points, depth, { steps = 4, bevel = 0.05, taperNose = 0, 
   return g;
 }
 
-export function buildCar({ model = null, modelYaw = 0, style = 'ink', env = null, envK = 1 } = {}) {
+export function buildCar({ model = null, modelYaw = 0, style = 'ink', env = null, envK = 1, renderer = null, fill = 1, envFollows = false } = {}) {
   const car = new THREE.Group();
   const body = new THREE.Group();
   car.add(body);
@@ -119,20 +121,27 @@ export function buildCar({ model = null, modelYaw = 0, style = 'ink', env = null
   car.add(shadow);
 
   let lamps = null;   // the model's own lamps, when it has them: [material, full strength] pairs
+  const envMats = [];   // the model's materials lit by a rig that turns with the car
   let ready = Promise.resolve(false);
   if (model) {
     ready = import('./car-model.js')
-      .then((m) => m.loadCarModel(model, { yaw: modelYaw, style }))
+      .then((m) => m.loadCarModel(model, { yaw: modelYaw, style, fill }))
       .then(({ root, wheelNodes, lamps: own }) => {
         if (env) lendEnvironment(root, env, envK);
+        // envFollows: the environment is the car's own light rig (carStudio), so it turns with the car
+        if (envFollows) root.traverse((o) => { for (const m of [].concat(o.material || [])) if (m.envMap === env && !envMats.includes(m)) envMats.push(m); });
         lamps = own;
         body.remove(coded);
         wheels.forEach((w) => car.remove(w.node));
         body.add(root);
+        // each wheel turns about its own centre, and (like the coupé's) does not lean with the body.
+        // They are measured with the body at rest: the model can arrive mid-bend, with the body leaning,
+        // and a wheel measured then would keep that tilt for good
+        const pose = [body.position.clone(), body.rotation.clone()];
+        body.position.set(0, 0, 0); body.rotation.set(0, 0, 0);
         car.updateMatrixWorld(true);
-        // each wheel turns about its own centre, and (like the coupé's) does not lean with the body
         wheels = wheelNodes.map((w) => {
-          const box = new THREE.Box3().setFromObject(w);
+          const box = new THREE.Box3().setFromObject(w, true);   // from the tyre itself, whatever way the wheel was left turned
           const pivot = new THREE.Group();
           car.worldToLocal(box.getCenter(pivot.position));
           car.add(pivot);
@@ -140,6 +149,15 @@ export function buildCar({ model = null, modelYaw = 0, style = 'ink', env = null
           pivot.attach(w);
           return { node: pivot, r: Math.max(0.2, (box.max.y - box.min.y) / 2) };
         });
+        // the contact shadow, drawn from the car itself (the blob stays for the coded coupé)
+        if (renderer) {
+          try {
+            const own = bakeContactShadow(renderer, car, [body, ...wheels.map((w) => w.node)]);
+            shadow.visible = false;
+            car.add(own);
+          } catch (e) { console.warn('Contact shadow not drawn:', e); }
+        }
+        body.position.copy(pose[0]); body.rotation.copy(pose[1]);
         car.userData.model = model;
         return true;
       })
@@ -155,6 +173,7 @@ export function buildCar({ model = null, modelYaw = 0, style = 'ink', env = null
         tailMin: the least the tail lights show otherwise (bright at the start, as the opening leaves them) */
     update(dt, { distance, lean, beam, rpm, time, head = null, tail = null, tailMin = 0 }) {
       for (const w of wheels) w.node.rotation.x = distance / w.r;
+      for (const m of envMats) m.envMapRotation.y = car.rotation.y;
       body.rotation.z = THREE.MathUtils.lerp(body.rotation.z, lean, Math.min(1, dt * 6));
       // idle shiver, stronger when revving
       body.position.y = Math.sin(time * 38) * (0.006 + rpm * 0.02);
@@ -169,8 +188,9 @@ export function buildCar({ model = null, modelYaw = 0, style = 'ink', env = null
         const slowing = v < speed - 0.05 && speed > 0.4;
         speed += (v - speed) * Math.min(1, dt * 10);
         brake += ((slowing ? 1 : 0) - brake) * Math.min(1, dt * (slowing ? 14 : 1.6));
-        for (const [m, k] of lamps.head) m.emissiveIntensity = k * (head ?? (0.12 + 0.88 * beam));
-        for (const [m, k] of lamps.tail) m.emissiveIntensity = k * (tail ?? Math.max(tailMin, 0.5 + 0.9 * brake));
+        const hl = head ?? (0.12 + 0.88 * beam), tl = tail ?? Math.max(tailMin, 0.5 + 0.9 * brake);
+        for (const [m, k] of lamps.head) m.emissiveIntensity = k * hl;
+        for (const [m, k] of lamps.tail) m.emissiveIntensity = k * tl;
         for (const [m, k] of lamps.signal) m.emissiveIntensity = k * 0.2;
       }
       const up = THREE.MathUtils.smoothstep(beam, 0.52, 0.7);
@@ -197,4 +217,83 @@ export function buildCar({ model = null, modelYaw = 0, style = 'ink', env = null
     },
   };
   return api;
+}
+
+/* A contact shadow drawn from the car itself (live 3D proof, 21 Dec 2026), the way the three.js contact
+   shadow example does it: the car seen from the road looking up, every part as dark as it is close to
+   the road, then blurred. Two blurs: a tight one, so the tyres and sills meet the road in a dark line,
+   and a wide one for the soft shade under the body. Drawn once, when the model is in, with the car at
+   rest in its own space; returns the flat mesh that shows it. */
+function bakeContactShadow(renderer, car, parts, { w = 3.0, l = 5.9, h = 0.85, px = 128 } = {}) {
+  const W = px * 2, L = Math.round(px * 2 * l / w);
+  const opts = { depthBuffer: false };
+  const raw = new THREE.WebGLRenderTarget(W, L, opts), tmp = new THREE.WebGLRenderTarget(W, L, opts);
+  const tight = new THREE.WebGLRenderTarget(W, L, opts), wide = new THREE.WebGLRenderTarget(W, L, opts);
+  const cam = new THREE.OrthographicCamera(-w / 2, w / 2, l / 2, -l / 2, 0, h);
+  cam.rotation.x = Math.PI / 2;   // looking up from the road: x across the car, up the picture towards the nose
+  cam.updateMatrixWorld(true);
+  const depth = new THREE.MeshDepthMaterial({ depthTest: false, depthWrite: false, transparent: true });
+  depth.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('gl_FragColor = vec4( vec3( 1.0 - fragCoordZ ), opacity );',
+      'float k = 1.0 - fragCoordZ; gl_FragColor = vec4( vec3( 0.0 ), k * k * 0.9 );');
+  };
+  // the car alone, at the origin, in a scene of its own for the moment
+  const stage = new THREE.Scene();
+  stage.overrideMaterial = depth;
+  const parent = car.parent, pos = car.position.clone(), rot = car.rotation.clone();
+  const hidden = car.children.filter((c) => c.visible && !parts.includes(c));
+  hidden.forEach((c) => { c.visible = false; });
+  stage.add(car); car.position.set(0, 0, 0); car.rotation.set(0, 0, 0);
+  const prevTarget = renderer.getRenderTarget(), prevColor = renderer.getClearColor(new THREE.Color()), prevAlpha = renderer.getClearAlpha();
+  const prevShadows = renderer.shadowMap.enabled;
+  renderer.shadowMap.enabled = false;
+  renderer.setClearColor(0x000000, 0);
+  try {
+    renderer.setRenderTarget(raw); renderer.clear(); renderer.render(stage, cam);
+    // blur: horizontal then vertical, 'amount' texels apart per tap
+    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+    const qcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const hb = new THREE.ShaderMaterial({ ...HorizontalBlurShader, uniforms: THREE.UniformsUtils.clone(HorizontalBlurShader.uniforms), depthTest: false, depthWrite: false, blending: THREE.NoBlending });
+    const vb = new THREE.ShaderMaterial({ ...VerticalBlurShader, uniforms: THREE.UniformsUtils.clone(VerticalBlurShader.uniforms), depthTest: false, depthWrite: false, blending: THREE.NoBlending });
+    const blur = (src, dst, amount) => {
+      quad.material = hb; hb.uniforms.tDiffuse.value = src.texture; hb.uniforms.h.value = amount / W;
+      renderer.setRenderTarget(tmp); renderer.clear(); renderer.render(quad, qcam);
+      quad.material = vb; vb.uniforms.tDiffuse.value = tmp.texture; vb.uniforms.v.value = amount / L;
+      renderer.setRenderTarget(dst); renderer.clear(); renderer.render(quad, qcam);
+    };
+    blur(raw, tight, 0.9);
+    blur(tight, tight, 0.5);
+    blur(raw, wide, 5);
+    blur(wide, wide, 3);
+    blur(wide, wide, 1.5);
+    quad.geometry.dispose(); hb.dispose(); vb.dispose();
+  } finally {
+    renderer.setRenderTarget(prevTarget);
+    renderer.setClearColor(prevColor, prevAlpha);
+    renderer.shadowMap.enabled = prevShadows;
+    car.position.copy(pos); car.rotation.copy(rot);
+    if (parent) parent.add(car); else stage.remove(car);
+    hidden.forEach((c) => { c.visible = true; });
+    depth.dispose(); raw.dispose(); tmp.dispose();
+  }
+  const g = new THREE.PlaneGeometry(w, l);
+  const uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));   // the picture's top is the nose
+  g.rotateX(-Math.PI / 2);
+  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false,
+    uniforms: { tTight: { value: tight.texture }, tWide: { value: wide.texture }, uTight: { value: 0.95 }, uWide: { value: 0.8 } },
+    vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+    fragmentShader: /* glsl */`uniform sampler2D tTight, tWide; uniform float uTight, uWide; varying vec2 vUv;
+      void main(){
+        float a = texture2D(tTight, vUv).a * uTight, b = texture2D(tWide, vUv).a * uWide;
+        vec2 e = min(vUv, 1. - vUv);
+        float edge = smoothstep(0., .06, e.x) * smoothstep(0., .04, e.y);   // never a hard edge at the plane's rim
+        gl_FragColor = vec4(0., 0., 0., (1. - (1. - a) * (1. - b)) * edge);
+      }`,
+  }));
+  mesh.position.y = 0.025;
+  mesh.renderOrder = 1;
+  mesh.userData.contactShadow = { tight, wide };
+  return mesh;
 }

@@ -43,7 +43,10 @@ export function makePost(renderer, scene, cam, { mobile, bloom = null, threshold
   const pick = pass(/* glsl */`
     uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uTh; varying vec2 vUv;${HELD}
     vec3 bright(vec2 o){ vec3 c = held(texture2D(tSrc, vUv + o * uTexel).rgb);
-      return c * smoothstep(uTh, uTh + .06, dot(c, vec3(.2126,.7152,.0722))); }
+      // brightness for the bloom: luminance, or half the strongest channel for deep colours, so a lit red
+      // tail lamp (almost no luminance) still glows as it does through a lens
+      float b = max(dot(c, vec3(.2126,.7152,.0722)), .5 * max(c.r, max(c.g, c.b)));
+      return c * smoothstep(uTh, uTh + .06, b); }
     void main(){ gl_FragColor = vec4((bright(vec2(-1.,-1.)) + bright(vec2(1.,-1.)) + bright(vec2(-1.,1.)) + bright(vec2(1.,1.))) * .25, 1.); }`,
   { tSrc: { value: sceneRT.texture }, uTexel: { value: new THREE.Vector2() }, uTh: { value: threshold }, uMax: { value: 2.4 } });
 

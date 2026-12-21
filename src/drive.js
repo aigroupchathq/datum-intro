@@ -8,7 +8,7 @@ import { buildRoad, buildLand, buildTrees, buildWalls } from './scene/land.js';
 import { buildProps } from './scene/props.js';
 import { buildCar } from './scene/car.js';
 import { makePost } from './post.js';
-import { nightEnvironment, lendEnvironment } from './scene/night-env.js';
+import { nightEnvironment, lendEnvironment, carStudio } from './scene/night-env.js';
 import { isOverviewPath, sectionInView, showView } from './view.js';
 
 const clamp = THREE.MathUtils.clamp;
@@ -29,8 +29,9 @@ const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
 const SHOTS = {
   phone: {
     travel: { yaw: 0, pitch: 46, dist: 30, fov: 48, at: 0, ahead: 9, lift: 0.5, k: 0.346, free: 0.917, face: 0 },
-    // the start: 3.1 m up and 15 m behind the car, looking 60 m down the road (the Lights on opening)
-    garage: { yaw: 0, pitch: 4.35, dist: 75.2, fov: 40, at: 0, ahead: 60, lift: -2.6, cy: 0.5, face: 0 },
+    // the start: 2.2 m up and 12 m behind the car, looking 60 m down the road (the Lights on opening).
+    // Proof, 21 Dec: closer than the 15 m it was, so the car is about 1.3 times as big on a phone
+    garage: { yaw: 0, pitch: 3.81, dist: 72.16, fov: 40, at: 0, ahead: 60, lift: -2.6, cy: 0.5, face: 0 },
     record: { yaw: 4, pitch: 52, dist: 34, fov: 44, at: 0.44, ahead: 0, lift: 0, k: 0.347, free: 0.539, face: 0 },
     junction: { yaw: 0, pitch: 72, dist: 38, fov: 46, at: 0.6, ahead: 0, lift: 0, k: 0.341, free: 0.608, face: 0 },
     roadworks: { yaw: 0, pitch: 62, dist: 41, fov: 46, at: 0, ahead: 10, lift: 0, k: 0.311, free: 0.602, face: 0 },
@@ -209,9 +210,14 @@ export async function start({ startAt = null } = {}) {
   // phones and small tablets take the lighter build of the same car (index.html preloads the same one)
   const model = preview ? tryCar : (mobile && canvas.dataset.carLite) || canvas.dataset.car || null;
   const style = preview ? (q.get('style') === 'ink' ? 'ink' : 'pbr') : canvas.dataset.carStyle || 'ink';
+  // the modelled car carries its own light rig (night-env.js, carStudio): long strips that draw its lines in
+  // the lacquer, turning with it; the scene's sky-and-ground light reaches it only in part (fill), so the
+  // bodywork is shaped by its reflections. It also draws its own contact shadow, once it is in (renderer)
+  const pbr = style === 'pbr';
   const car = buildCar({
     model, style, modelYaw: parseFloat(preview ? q.get('yaw') : canvas.dataset.carYaw) || 0,
-    env: scene.environment, envK: parseFloat(canvas.dataset.carEnv) || 1,
+    env: pbr ? carStudio(renderer) : scene.environment, envK: parseFloat(canvas.dataset.carEnv) || 1,
+    renderer, fill: pbr ? 0.15 : 1, envFollows: pbr,
   });
   lendEnvironment(car.group, scene.environment);
   scene.add(car.group);
