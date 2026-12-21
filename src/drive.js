@@ -175,6 +175,13 @@ export async function start({ startAt = null } = {}) {
     if (!(o.isLine || o.isLineSegments || o.isLine2 || o.isLineSegments2 || signs)) return;
     for (const m of [].concat(o.material)) if (!inkMats.includes(m)) { inkMats.push(m); m.userData.op0 = m.opacity; m.transparent = true; }
   });
+  // The walls and hedges along the verges belong to the drawing as well: with their ink gone they would stand
+  // as flat black slabs beside the lit road at the start. They fade with it (made see-through once, the same way).
+  const solidMats = [];
+  scene.traverse((o) => {
+    if (!o.userData.fadesWithInk || solidMats.includes(o.material)) return;
+    solidMats.push(o.material); o.material.transparent = true; o.material.forceSinglePass = true;
+  });
   let inkK = 1;
   function setInk(k) {
     k = Math.round(k * 200) / 200;
@@ -182,6 +189,10 @@ export async function start({ startAt = null } = {}) {
     inkK = k;
     shared.uInk.value = k;
     for (const m of inkMats) { m.opacity = m.userData.op0 * k; m.visible = k > 0; }
+    for (const m of solidMats) {
+      if (m.visible !== k > 0) renderer.shadowMap.needsUpdate = true;   // their shadows come and go with them
+      m.opacity = k; m.visible = k > 0;
+    }
   }
   // where the camera looks while parked at a stop: between the car and that stop's scenery
   stops.forEach((s) => {

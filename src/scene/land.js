@@ -196,6 +196,7 @@ export function buildWalls(scene, { mobile, avoid = [] }) {
     const g = mergeGeometries(geos[kind]); g.computeVertexNormals();
     const m = new THREE.Mesh(g, kind === 'wall' ? wallMat : hedgeMat);
     m.castShadow = true;
+    m.userData.fadesWithInk = true;   // without their ink they read as black slabs, so the start hides them (drive.js)
     scene.add(m);
   }
   if (ink.length) {
