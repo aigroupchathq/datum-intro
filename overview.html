@@ -44,26 +44,22 @@
     /* The drive's car, fetched alongside the scripts (only when the drive will run). */
     if(d.classList.contains('drive')){var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';
       l.href=matchMedia('(max-width: 1023px)').matches?'/assets/drive/models/car-lite.glb':'/assets/drive/models/car.glb';document.head.appendChild(l);}
-    /* The opening, Lights on: on the first visit to the top of the road (and on a reload there), the words come
-       in on black and the car's lights come on behind them (drive.js). Coming back from another page, Back, or a
-       link to a stop opens the road as it is. If the 3D is late, the way on and the header come in anyway. */
-    if(d.classList.contains('drive')){var n=null,y=0,seen=false;
+    /* The first screen's opening: on the first visit to the top of the page (and on a reload there), the
+       studio lights come on in three steps, then the words (road.css, 'ex-play'). Coming back from another page,
+       Back, or a link to a stop shows the first screen as it is. Never with reduced motion or on the whole-page view. */
+    if(!rm&&!all){var n=null,y=0,seen=false;
       try{n=performance.getEntriesByType('navigation')[0];}catch(e){}
       try{seen=sessionStorage.getItem('datum-opening')==='1';y=+sessionStorage.getItem('datum-y')||0;sessionStorage.setItem('datum-opening','1');}catch(e){}
       var type=n?n.type:'navigate';
-      if(!location.hash&&(type==='reload'||type==='back_forward'?y<4:!seen)){d.classList.add('opening');
-        var go=function(){if(window.__openT0)return;window.__openT0=performance.now();d.classList.add('words');
-          setTimeout(function(){d.classList.add('op-foot');},2900);setTimeout(function(){d.classList.add('op-head');},3000);};
-        try{document.fonts.load('600 52px Archivo').then(go,go);}catch(e){go();}
-        setTimeout(go,1200);}
+      if(!location.hash&&(type==='reload'||type==='back_forward'?y<4:!seen))d.classList.add('ex-play');
       addEventListener('pagehide',function(){try{sessionStorage.setItem('datum-y',String(Math.round(scrollY)));}catch(e){}});}
     /* Nobody is left waiting on a blank road: if it has not drawn its first frame within 10 s (its files
        failed to load, a slow connection, a slow graphics chip), the calm page takes over. */
     if(d.classList.contains('drive'))setTimeout(function(){if(window.datumDriveReady)return;window.datumDriveGaveUp=true;
       d.classList.remove('drive');d.classList.add('still-mode');},10000);})();
 </script>
-  <script type="module" crossorigin src="/assets/drive/index-DR3VCW5-.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/drive/index-lP5SlnvI.css">
+  <script type="module" crossorigin src="/assets/drive/index-Db0E1SEy.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/drive/index-BBoJf785.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -130,20 +126,40 @@
   <span>Take the drive</span>
 </button>
 
-<!-- The start (Lights on): the title at the top of the first screen and the way on at its foot, the car on
-     the night road between them. data-t: just into the road, where the car waits. -->
-<section class="stop" id="stop-garage" data-t="0.016" data-side="centre">
-  <div class="card rd rd-opening">
-    <div class="rd-top">
-      <p class="rd-plate"><span class="rd-rule"></span>A car record · in development</p>
-      <h1 class="rd-h rd-hero"><span>Keep your car’s history.</span> <span>Choose what passes on.</span></h1>
+<!-- The first screen (B, the exhibit, chosen 21 Dec 2026): the car photographed in a black studio, its record
+     beside it as the label. Rendered pictures, so it shows at once; the 3D road loads behind it and takes over
+     as the page scrolls up. On a fresh visit (index.html marks 'ex-play') the studio lights come on in three
+     steps, then the words. -->
+<section class="ex" aria-labelledby="ex-h">
+  <div class="ex-pic">
+    <div class="ex-l ex-l1"></div>
+    <div class="ex-l ex-l2"></div>
+    <picture class="ex-l ex-l3">
+      <source media="(max-aspect-ratio: 5/4)" srcset="/assets/drive/exhibit/exhibit-phone-780.webp 780w, /assets/drive/exhibit/exhibit-phone.webp 1170w" sizes="100vw" width="1170" height="2340">
+      <img src="/assets/drive/exhibit/exhibit-1600.webp" srcset="/assets/drive/exhibit/exhibit-1600.webp 1600w, /assets/drive/exhibit/exhibit-2400.webp 2400w" sizes="(min-aspect-ratio: 16/10) 160vh, 100vw" width="2400" height="1500" alt="The car in a black studio, lit from above and reflected in the floor. An imagined car, rendered for this site." fetchpriority="high" decoding="async">
+    </picture>
+  </div>
+  <div class="ex-shade" aria-hidden="true"></div>
+  <div class="ex-copy">
+    <h1 class="ex-h" id="ex-h"><span>Keep your car’s history.</span> <span>Choose what passes on.</span></h1>
+    <p class="ex-line">Services, mileage and drives, in one record on your phone.</p>
+    <div class="ex-label" role="group" aria-label="The record of this car, illustrative">
+      <p class="ex-label-hd"><span>The record of this car</span><span class="ex-tag">Illustrative</span></p>
+      <p class="ex-row"><span class="ex-mi">64,210</span><span><b>Timing belt and water pump</b><span>Signed at the ramp · invoice and four photos</span></span></p>
+      <p class="ex-row"><span class="ex-mi">61,380</span><span><b>Change of keeper</b><span>Mileage photographed · three documents</span></span></p>
+      <p class="ex-label-ft"><b>31 entries</b>, each with its source</p>
     </div>
-    <div class="rd-foot">
-      <p class="rd-line">Services, mileage and drives, in one record on your phone.</p>
-      <div class="rd-acts"><a class="rd-btn" href="/record.html">Explore a sample record<svg class="arr" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></div>
-      <p class="rd-cue" aria-hidden="true">Scroll to drive</p>
+    <div class="ex-foot">
+      <p class="ex-mini">Illustrative car · 64,210 miles · 31 entries</p>
+      <div class="ex-acts"><a class="ex-btn" href="/record.html">Explore a sample record</a><a class="ex-cue" href="#stop-record"><span class="ex-cue-d">Scroll to drive</span><span class="ex-cue-s">See how it works</span><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M8 3v9.5M4 8.5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></div>
     </div>
   </div>
+</section>
+
+<!-- The start: the car waits on the night road while the exhibit above scrolls away, then sets off.
+     data-t: just into the road, where the car waits. -->
+<section class="stop" id="stop-garage" data-t="0.016" data-side="centre" aria-hidden="true">
+  <div class="card rd rd-opening"></div>
 </section>
 
 <section class="stop" id="stop-record" data-t="0.17" data-side="right">
