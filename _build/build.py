@@ -9,10 +9,14 @@ The pages wear the home page's look (the night drive): the same one-row header a
 same type, and each page opens on a still of the Datum coupé taken from the drive itself.
 
 The stills in assets/stills/ are frames of the home page's drive (built from the
-claude/home-road-v7 branch), rendered in a headless browser at twice the screen's resolution
-with the header, the cards and the film grain hidden, then cropped around the car and saved
-as WebP: {name}-2400 and -1440 (wide heroes, 9:4), -phone (5:4) and -4x3 (the record's
-moments). To redo one, scroll the drive to the stop it names and take the frame again.
+claude/home-road-v7 branch), rendered in a headless browser at 1440x640 and twice the screen's
+resolution with the header and the cards hidden, then cropped around the car and saved as WebP:
+{name}-2400 and -1440 (wide heroes, 9:4), -phone (5:4) and -4x3 (the record's moments).
+To redo one, scroll the drive to the stop it names and take the frame again. Three need more:
+garage is the start rendered 2160 wide and cut to its left 1440, so the car sits on the right;
+record is taken with that stop's words set to the left (data-side="left"), for the same reason;
+drive is halfway from the atelier to the gate, with the travelling shot set 40 degrees down,
+30 m back and looking at the car, placed 68% across and 56% down the frame.
 """
 from pathlib import Path
 from html import escape
@@ -125,7 +129,7 @@ def end(scripts=""):
 # on one; the record's moments use three more. Wide for desktop (1440 and 2400 wide), a 5:4
 # crop round the car for phones, and a 4:3 crop for the record's moments.
 STILL = {
-    "garage": "The Datum coupé at night, parked under a lit sign that reads Datum Atelier.",
+    "garage": "The Datum coupé at night, seen from behind with its tail lights on, at the start of an empty road.",
     "record": "The coupé on a night road, drawing a crimson line behind it, beside a sign that reads Entry 14, added by the keeper, and the mileage 64,210.",
     "junction": "The coupé at a junction at night, headlights on, its crimson line behind it.",
     "layby": "The coupé passing a lay-by at night with signs that read The limits, Download, Your notes and Safe exit.",
@@ -136,7 +140,7 @@ STILL = {
 
 
 def hero_art(name):
-    alt = escape(STILL[name] + " An imagined car, drawn for this site.")
+    alt = escape(STILL[name] + " An imagined car, rendered for this site.")
     return (f'<picture class="pg-art">'
             f'<source media="(max-width: 599px)" srcset="/assets/stills/{name}-phone.webp" width="1200" height="960">'
             f'<img src="/assets/stills/{name}-1440.webp" srcset="/assets/stills/{name}-1440.webp 1440w, /assets/stills/{name}-2400.webp 2400w" '
@@ -145,7 +149,7 @@ def hero_art(name):
 
 def shot(name, cap):
     """A 4:3 still in the record's timeline, captioned like a line of the record."""
-    alt = escape(STILL[name] + " An imagined car, drawn for this site.")
+    alt = escape(STILL[name] + " An imagined car, rendered for this site.")
     return (f'<figure class="shot"><img src="/assets/stills/{name}-4x3.webp" alt="{alt}" width="1120" height="840" loading="lazy" decoding="async">'
             f'<figcaption>{cap}</figcaption></figure>')
 
@@ -484,8 +488,9 @@ privacy += spine(sec(f"""<div class="prose">
 <p>Under UK data protection law you can ask what information we hold about you, and ask for it to be corrected or deleted. Write to {EMAIL}. If you are unhappy with how we handle your information, you can complain to the Information Commissioner's Office at <a href="https://ico.org.uk/make-a-complaint/">ico.org.uk</a>.</p>
 
 <h2>Pictures and type</h2>
-<p>The car on this site, the Datum coupé, is imagined. It and its road are drawn in code for Datum Atelier, and every picture of it is a frame of that drawing, not a photograph or a customer's car. Typefaces: Archivo, Inter and IBM Plex Mono, used under the SIL Open Font Licence.</p>
-<p class="note">Last updated 20 December 2026.</p>
+<p>The car on this site, the Datum coupé, is imagined: it is not a customer's car, and no picture of it is a photograph. Its road is drawn in code for Datum Atelier, and every picture of the car is a frame of the drive on the home page.</p>
+<p>The car is <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept">Car Concept</a> by Eric Chadwick, &copy; 2024 Darmstadt Graphics Group GmbH, used under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. We repainted and simplified it and removed its badges. Typefaces: Archivo, Inter and IBM Plex Mono, used under the SIL Open Font Licence.</p>
+<p class="note">Last updated 21 December 2026.</p>
 </div>""", cls="last"))
 privacy += footer() + end()
 
