@@ -314,9 +314,11 @@ export async function start({ startAt = null } = {}) {
   // keeps to the room between them, measured here as it sits on the first screen
   function fitOpening(s) {
     // the start is the top of the page, so where they sit in the page is where they sit on the first screen
+    // (since 21 Dec 2026 the start has no words of its own: the exhibit above it holds them, so the car may use
+    // the whole screen below the header)
     const title = s.card.querySelector('.rd-hero'), foot = s.card.querySelector('.rd-line');
-    s.roomTop = title ? title.getBoundingClientRect().bottom + scrollY : 0;
-    s.roomBottom = foot ? foot.getBoundingClientRect().top + scrollY : innerHeight;
+    s.roomTop = title ? title.getBoundingClientRect().bottom + scrollY : null;
+    s.roomBottom = foot ? foot.getBoundingClientRect().top + scrollY : null;
     s.colL = null; s.wt = null; s.extra = 0;
   }
   // desktop: each stop's words sit in their column, centred in the height below the route
@@ -342,9 +344,14 @@ export async function start({ startAt = null } = {}) {
   const headBottom = () => (topBar ? Math.max(0, Math.round(topBar.getBoundingClientRect().bottom)) : 0);
   let headB = 0;
   const setHead = (b) => { headB = b; document.documentElement.style.setProperty('--top-h', `${b}px`); };
+  // the exhibit (the first screen, pictures): where it ends in the page. While it still fills the screen the
+  // road behind it is not drawn, and the skip sign waits ('ex-on') until most of it has gone.
+  const exEl = document.querySelector('.ex');
+  let exBottom = 0, exOn = null;
   function measure() {
     if (dead) return;
     setHead(headBottom());
+    exBottom = exEl ? exEl.getBoundingClientRect().bottom + scrollY : 0;
     if (mode === 'overview') { sizeCanvas(); return; }
     // phones: the small viewport, so the address bar showing or hiding moves nothing
     vh = mobile ? (svhProbe.offsetHeight || innerHeight) : innerHeight;
@@ -410,6 +417,8 @@ export async function start({ startAt = null } = {}) {
   const takeBtn = document.querySelector('.take-drive');
   skipLink?.addEventListener('click', (e) => { e.preventDefault(); skip(); });
   takeBtn?.addEventListener('click', () => toDrive());
+  // the exhibit's way on: the car sets off and drives to the first stop
+  document.querySelector('.ex-cue')?.addEventListener('click', (e) => { if (mode !== 'drive' || !knots[1]) return; e.preventDefault(); go(1); });
   // focus inside a stop's words drives the car there, even if the browser's own focus scroll already
   // brought the words into view before the car arrived
   stops.forEach((s, i) => s.el.addEventListener('focusin', () => { if (mode === 'drive' && Math.abs(carT - s.t) > 0.002) go(i); }));
@@ -687,8 +696,7 @@ export async function start({ startAt = null } = {}) {
       Object.assign(st.card.style, { top: '', opacity: '', transform: '' });
       st.card.classList.remove('on', 'live');
       const kids = st.card.querySelectorAll(':scope > *');
-      gsap.killTweensOf(kids);
-      gsap.set(kids, { clearProps: 'transform,opacity' });
+      if (kids.length) { gsap.killTweensOf(kids); gsap.set(kids, { clearProps: 'transform,opacity' }); }
       st.on = false; st.live = false; st.dirty = true; st.extra = undefined; st.svh = undefined;
     });
     if (push) showView('overview', at ? `#${stops[at].el.id}` : '');
@@ -745,8 +753,7 @@ export async function start({ startAt = null } = {}) {
       Object.assign(st.card.style, { top: '', opacity: '', transform: '' });
       st.card.classList.remove('on', 'live');
       const kids = st.card.querySelectorAll(':scope > *');
-      gsap.killTweensOf(kids);
-      gsap.set(kids, { clearProps: 'transform,opacity' });
+      if (kids.length) { gsap.killTweensOf(kids); gsap.set(kids, { clearProps: 'transform,opacity' }); }
     });
     root.classList.remove('opening', 'op-foot', 'op-head', 'at-start', 'drive-on');
     if (routeEl) routeEl.style.opacity = routeEl.style.visibility = '';
@@ -782,6 +789,11 @@ export async function start({ startAt = null } = {}) {
       if (!opening.foot && opening.t >= 2.0) { opening.foot = true; root.classList.add('op-foot'); }
       if (!opening.head && opening.t >= 2.1) { opening.head = true; root.classList.add('op-head'); }
     }
+
+    const exLeft = exBottom - s;                           // how far down the screen the exhibit still reaches
+    const exOnNow = mode === 'drive' && exLeft > innerHeight * 0.3;
+    if (exOnNow !== exOn) { exOn = exOnNow; root.classList.toggle('ex-on', exOnNow); }
+    const exHides = mode === 'drive' && exLeft >= innerHeight - 1;   // nothing of the road shows yet
 
     const hb = headBottom();
     // v8: every layout read of the frame happens here, before any style is written below, so the browser
@@ -850,7 +862,8 @@ export async function start({ startAt = null } = {}) {
       if (on !== st.on) {
         st.on = on;
         st.card.classList.toggle('on', on);
-        if (on) gsap.fromTo(st.card.querySelectorAll(':scope > *'), { y: 12, opacity: 0 },
+        const kids = on ? st.card.querySelectorAll(':scope > *') : null;   // the start's card is empty
+        if (kids?.length) gsap.fromTo(kids, { y: 12, opacity: 0 },
           { y: 0, opacity: 1, duration: 0.8, stagger: 0.05, ease: 'power3.out', overwrite: true, force3D: true, clearProps: 'transform,opacity' });
       }
       if (v > best) { best = v; here = i; }
@@ -1066,7 +1079,7 @@ export async function start({ startAt = null } = {}) {
     const scrolled = Math.abs(s - lastS) > 0.05; lastS = s;
     const busy = first || needRender || opening.on || skipping || scrolled || camMoving || camAway || easing || Math.abs(target - carT) > 1e-6 || revHeld
       || rpm > 0.002 || time - revAt < 1400 || Math.abs(beamTo - beam) > 0.003 || Math.abs(lean) > 0.0005;
-    const draw = busy && !(film && !film.hidden);              // the film covers the road while it plays
+    const draw = busy && !(film && !film.hidden) && (first || !exHides);   // the film or the exhibit covers the road
     if (draw) {
       post.render(performance.now());
       if (drewLast) govern(time - lastFrame, time);
