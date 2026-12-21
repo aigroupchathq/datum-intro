@@ -7,7 +7,7 @@
 <meta name="description" content="Request an invitation to try Datum. We invite keepers and workshops in small groups, so we can talk to every one.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://datumatelier.uk/invite.html">
-<meta name="theme-color" content="#050505">
+<meta name="theme-color" content="#F4F3EF">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -16,23 +16,24 @@
 <meta property="og:description" content="Request an invitation to try Datum. We invite keepers and workshops in small groups, so we can talk to every one.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://datumatelier.uk/invite.html">
-<meta property="og:image" content="https://datumatelier.uk/assets/hero/og-datum-1200x630.jpg">
+<meta property="og:image" content="https://datumatelier.uk/assets/og/datum-1200x630.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Datum Atelier: your car’s whole history, in one record. The app on a phone in front of the car.">
 <meta property="og:locale" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/fonts/Archivo-wdth-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/Inter-Var.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css?v=c3e535145b">
-<link rel="stylesheet" href="/pages.css?v=d22f11bce5">
-<script>(function(){var d=document.documentElement;if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;d.classList.add('sp-motion');setTimeout(function(){if(!window.spReady)d.classList.remove('sp-motion')},3000)})();</script>
+<link rel="stylesheet" href="/datum.css?v=837d16731e">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
-<header class="top has-menu">
+<header class="top">
   <div class="wrap top-row">
     <a class="brand" href="/">DATUM <small>ATELIER</small></a>
-    <nav class="nav nav-desk" aria-label="Primary"><a href="/record.html">The record</a><a href="/keepers.html">Keepers</a><a href="/workshops.html">Workshops</a><a href="/buyers.html">Buyers</a><a href="/partners.html">Partners</a></nav>
+    <nav class="nav-desk" aria-label="Primary"><a href="/record.html">The record</a><a href="/keepers.html">Keepers</a><a href="/workshops.html">Workshops</a><a href="/buyers.html">Buyers</a><a href="/partners.html">Partners</a></nav>
     <div class="top-right">
-      <a class="btn primary sm invite-btn" href="/invite.html" aria-current="page"><span class="w">Request an invitation</span><span class="n">Invitation</span></a>
+      <a class="btn sm invite-btn" href="/invite.html" aria-current="page"><span class="w">Request an invitation</span><span class="n">Invitation</span></a>
       <details class="menu">
         <summary>Menu</summary>
         <nav class="menu-sheet" aria-label="Primary, small screens"><a href="/record.html">The record</a><a href="/keepers.html">Keepers</a><a href="/workshops.html">Workshops</a><a href="/buyers.html">Buyers</a><a href="/partners.html">Partners</a></nav>
@@ -41,19 +42,18 @@
   </div>
 </header>
 <main id="main" tabindex="-1">
-<section class="pg-hero has-art short">
-<picture class="pg-art"><source media="(max-width: 599px)" srcset="/assets/stills/garage-phone.webp" width="1200" height="960"><img src="/assets/stills/garage-1440.webp" srcset="/assets/stills/garage-1440.webp 1440w, /assets/stills/garage-2400.webp 2400w" sizes="100vw" width="2400" height="1067" alt="The Datum coupé at night, seen from behind with its tail lights on, at the start of an empty road. An imagined car, rendered for this site." fetchpriority="high" decoding="async"></picture>
-<div class="wrap pg-words">
-  <p class="plate"><span class="rule" aria-hidden="true"></span>Invitation</p>
-  <h1>Request an invitation.</h1>
-  <p class="lede" id="invite-lede" data-live="We invite keepers and workshops in small groups, so we can talk to every one. We use your email only to arrange that.">This form is a preview. It does not send an invitation request or collect your details yet.</p>
-  <p class="note">Free while in development. Pricing will be published before anyone pays. <a href="/privacy.html">Privacy and site information</a></p>
+<section class="pg-hero solo">
+<div class="wrap pg-in">
+  <div>
+    <p class="eyebrow">Invitation</p>
+    <h1>Request an invitation.</h1>
+    <p class="lede" id="invite-lede" data-live="We invite keepers and workshops in small groups, so we can talk to every one. We use your email only to arrange that.">This form is a preview. It does not send an invitation request or collect your details yet.</p>
+    <p class="note">Free while in development. Pricing will be published before anyone pays. <a href="/privacy.html">Privacy and site information</a></p>
+  </div>
 </div>
 </section>
-<div class="wrap"><div class="spine">
-<section class="sec last form-sec">
-<span class="mark" aria-hidden="true"></span>
-<form class="invite-form" id="invite-form" novalidate data-endpoint="/api/invite" data-sitekey="">
+<section class="band first"><div class="wrap"><div class="form-wrap">
+  <form class="invite-form" id="invite-form" novalidate data-endpoint="/api/invite" data-sitekey="">
     <div class="field">
       <label for="if-email">Email</label>
       <input id="if-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="254" placeholder="you@example.com" aria-describedby="if-email-err">
@@ -74,25 +74,31 @@
     <label class="choice consent"><input type="checkbox" name="updates" id="if-updates"> Email me occasional news about Datum. Optional, and you can stop at any time.</label>
     <div class="hp" aria-hidden="true"><label for="if-company">Company</label><input id="if-company" name="company" type="text" tabindex="-1" autocomplete="off"></div>
     <div id="if-turnstile" class="turnstile-slot"></div>
-    <button class="btn primary" type="submit">Preview response</button>
+    <button class="btn" type="submit">Preview response</button>
     <p class="form-note" id="form-note" role="status" aria-live="polite">Preview only. Nothing leaves your device yet.</p>
   </form>
-</section>
-</div></div>
+</div></div></section>
 </main>
 <footer><div class="wrap foot">
   <div>
     <a class="brand" href="/">DATUM <small>ATELIER</small></a>
-    <p style="margin-top:10px">An independent project in development. Free while in development; pricing will be published before anyone pays.</p>
-    <p class="note">Datum Atelier is not a vehicle ownership registry, a government database or an inspection authority. Examples on this site, the car on the road included, are illustrative.</p>
+    <p>An independent project in development. Free while in development; pricing will be published before anyone pays.</p>
+    <p class="small">Datum Atelier is not a vehicle ownership registry, a government database or an inspection authority. The sample car, its record and the app screens on this site are illustrative. The car pictured is <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept">Car Concept</a> by Eric Chadwick, &copy; 2024 Darmstadt Graphics Group GmbH, used under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>: re-coloured, without its badges, and rendered for this site.</p>
   </div>
   <div>
-    <nav class="foot-links" aria-label="Who it is for"><a href="/keepers.html">For keepers</a><a href="/workshops.html">For workshops</a><a href="/buyers.html">For buyers</a><a href="/partners.html">Clubs and press</a></nav>
-    <nav class="foot-links" aria-label="Site information" style="margin-top:8px"><a href="/invite.html">Request an invitation</a><a href="/privacy.html">Privacy and site information</a></nav>
-    <p class="copy" style="margin-top:12px">Copyright &copy; 2026 Datum Atelier</p>
+    <nav class="foot-links" aria-label="Who it is for"><a href="/keepers.html">For keepers</a><a href="/buyers.html">For buyers</a><a href="/workshops.html">For workshops</a><a href="/partners.html">Clubs and press</a></nav>
+    <nav class="foot-links" aria-label="Site information"><a href="/record.html">The sample record</a><a href="/invite.html">Request an invitation</a><a href="/privacy.html">Privacy and site information</a></nav>
+    <p class="small">Copyright &copy; 2026 Datum Atelier</p>
   </div>
 </div></footer>
+<script>
+/* The phone menu closes on a tap outside it, on Escape, on a link inside it, and when the window grows to desktop width. */
+(function(){var m=document.querySelector('.top .menu');if(!m)return;
+document.addEventListener('click',function(e){if(m.open&&!m.contains(e.target))m.open=false;});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.open){m.open=false;m.querySelector('summary').focus();}});
+m.querySelector('.menu-sheet').addEventListener('click',function(e){if(e.target.closest('a'))m.open=false;});
+var w=window.matchMedia&&matchMedia('(min-width:960px)');if(w){var f=function(q){if(q.matches)m.open=false;};if(w.addEventListener)w.addEventListener('change',f);else if(w.addListener)w.addListener(f);}})();
+</script>
 <script src="/invite.js?v=295c9d9cea" defer></script>
-<script src="/pages.js?v=b40d91a8f0" defer></script>
 </body>
 </html>
