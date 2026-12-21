@@ -40,10 +40,10 @@
     var q=new URLSearchParams(location.search);
     var all=/\/overview\.html$/.test(location.pathname);
     if(q.get('drive')==='1'){rm=false;all=false;} if(q.get('drive')==='0')ok=false;
-    d.classList.add(ok&&!rm&&!all?'drive':'still-mode');})();
+    d.classList.add(ok&&!rm&&!all?'drive':'still-mode');if(!all&&(scrollY||0)<40)d.classList.add('at-mark');})();
 </script>
-  <script type="module" crossorigin src="/assets/drive/index-7L926swo.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/drive/index-CRSxjgKx.css">
+  <script type="module" crossorigin src="/assets/drive/index-DqM5UI6D.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/drive/index-cM_DPw0R.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -69,7 +69,6 @@
 <svg class="rd-thread" aria-hidden="true"><path pathLength="1"/></svg>
 <p class="rd-caption" aria-hidden="true">Illustration · not a real car</p>
 
-<div class="ignition" id="ignition" aria-hidden="true"><span>Turning the key</span><i></i></div>
 
 <!-- The route: a small map of the stops. Real links, so it works by keyboard too. -->
 <nav class="route" aria-label="The route">
@@ -113,12 +112,22 @@
   <span>Take the drive</span>
 </button>
 
+<!-- The opening: the name, the sample car's record line, one sentence. The drive waits below. -->
+<section class="opener" aria-labelledby="mark-h">
+  <div class="mark-name">
+    <p class="mark-word"><span class="mark-d">DATUM</span> <span class="mark-a">ATELIER</span></p>
+    <div class="mark-rule" aria-hidden="true"><i></i></div>
+    <p class="mark-ticks"><span>No. 1</span><span class="mark-mid">31 entries · 2 keepers</span><span>064,210 mi</span></p>
+  </div>
+  <div class="mark-foot">
+    <h1 class="mark-h" id="mark-h"><span>Keep your car’s history.</span> <span>Choose what passes on.</span></h1>
+    <a class="mark-link" href="/record.html">Explore a sample record</a>
+  </div>
+</section>
 <section class="stop" id="stop-garage" data-t="0.0" data-side="left">
   <div class="card rd rd-opening">
     <p class="rd-plate"><span class="rd-rule"></span>A car record · in development</p>
-    <h1 class="rd-h rd-hero"><span>Keep your car’s history.</span> <span>Choose what passes on.</span></h1>
     <p class="rd-line">Services, mileage and drives, in one record on your phone.</p>
-    <div class="rd-acts"><a class="rd-btn" href="/record.html">Explore a sample record</a></div>
     <p class="rd-cue" aria-hidden="true">Scroll to drive ↓</p>
   </div>
 </section>
