@@ -41,13 +41,29 @@
     var all=/\/overview\.html$/.test(location.pathname);
     if(q.get('drive')==='1'){rm=false;all=false;} if(q.get('drive')==='0')ok=false;
     d.classList.add(ok&&!rm&&!all?'drive':'still-mode');
-    /* Nobody is left on the loading screen: if the road has not drawn its first frame within 10 s
-       (its files failed to load, a slow connection, a slow graphics chip), the calm page takes over. */
+    /* The drive's car, fetched alongside the scripts (only when the drive will run). */
+    if(d.classList.contains('drive')){var l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';
+      l.href=matchMedia('(max-width: 1023px)').matches?'/assets/drive/models/car-lite.glb':'/assets/drive/models/car.glb';document.head.appendChild(l);}
+    /* The opening, Lights on: on the first visit to the top of the road (and on a reload there), the words come
+       in on black and the car's lights come on behind them (drive.js). Coming back from another page, Back, or a
+       link to a stop opens the road as it is. If the 3D is late, the way on and the header come in anyway. */
+    if(d.classList.contains('drive')){var n=null,y=0,seen=false;
+      try{n=performance.getEntriesByType('navigation')[0];}catch(e){}
+      try{seen=sessionStorage.getItem('datum-opening')==='1';y=+sessionStorage.getItem('datum-y')||0;sessionStorage.setItem('datum-opening','1');}catch(e){}
+      var type=n?n.type:'navigate';
+      if(!location.hash&&(type==='reload'||type==='back_forward'?y<4:!seen)){d.classList.add('opening');
+        var go=function(){if(window.__openT0)return;window.__openT0=performance.now();d.classList.add('words');
+          setTimeout(function(){d.classList.add('op-foot');},2900);setTimeout(function(){d.classList.add('op-head');},3000);};
+        try{document.fonts.load('600 52px Archivo').then(go,go);}catch(e){go();}
+        setTimeout(go,1200);}
+      addEventListener('pagehide',function(){try{sessionStorage.setItem('datum-y',String(Math.round(scrollY)));}catch(e){}});}
+    /* Nobody is left waiting on a blank road: if it has not drawn its first frame within 10 s (its files
+       failed to load, a slow connection, a slow graphics chip), the calm page takes over. */
     if(d.classList.contains('drive'))setTimeout(function(){if(window.datumDriveReady)return;window.datumDriveGaveUp=true;
-      d.classList.remove('drive');d.classList.add('still-mode');var g=document.getElementById('ignition');if(g)g.parentNode.removeChild(g);},10000);})();
+      d.classList.remove('drive');d.classList.add('still-mode');},10000);})();
 </script>
-  <script type="module" crossorigin src="/assets/drive/index-z4vmIhBf.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/drive/index-BVmz0rNd.css">
+  <script type="module" crossorigin src="/assets/drive/index-DSfUti25.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/drive/index-lP5SlnvI.css">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
@@ -69,14 +85,10 @@
 
 <!-- The world: one canvas behind everything. Decorative; all content lives in the HTML below. -->
 <div class="world" aria-hidden="true">
-  <canvas id="world"></canvas>
-  <div class="grain"></div>
-  <div class="vignette"></div>
+  <canvas id="world" data-car="/assets/drive/models/car.glb" data-car-lite="/assets/drive/models/car-lite.glb" data-car-style="pbr"></canvas>
 </div>
 <div class="rd-side l" aria-hidden="true"></div><div class="rd-side r" aria-hidden="true"></div>
 <svg class="rd-thread" aria-hidden="true"><path pathLength="1"/></svg>
-
-<div class="ignition" id="ignition" aria-hidden="true"><span>Turning the key</span><i></i></div>
 
 <!-- The route: a small map of the stops. Real links, so it works by keyboard too. -->
 <nav class="route" aria-label="The route">
@@ -118,13 +130,19 @@
   <span>Take the drive</span>
 </button>
 
-<section class="stop" id="stop-garage" data-t="0.0" data-side="left">
+<!-- The start (Lights on): the title at the top of the first screen and the way on at its foot, the car on
+     the night road between them. data-t: just into the road, where the car waits. -->
+<section class="stop" id="stop-garage" data-t="0.016" data-side="centre">
   <div class="card rd rd-opening">
-    <p class="rd-plate"><span class="rd-rule"></span>A car record · in development</p>
-    <h1 class="rd-h rd-hero"><span>Keep your car’s history.</span> <span>Choose what passes on.</span></h1>
-    <p class="rd-line">Services, mileage and drives, in one record on your phone.</p>
-    <div class="rd-acts"><a class="rd-btn" href="/record.html">Explore a sample record</a></div>
-    <p class="rd-cue" aria-hidden="true">Scroll to drive ↓</p>
+    <div class="rd-top">
+      <p class="rd-plate"><span class="rd-rule"></span>A car record · in development</p>
+      <h1 class="rd-h rd-hero"><span>Keep your car’s history.</span> <span>Choose what passes on.</span></h1>
+    </div>
+    <div class="rd-foot">
+      <p class="rd-line">Services, mileage and drives, in one record on your phone.</p>
+      <div class="rd-acts"><a class="rd-btn" href="/record.html">Explore a sample record<svg class="arr" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M3 8h9M8.5 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></a></div>
+      <p class="rd-cue" aria-hidden="true">Scroll to drive</p>
+    </div>
   </div>
 </section>
 
@@ -190,6 +208,7 @@
     <nav class="foot-links" aria-label="Who it is for"><a href="/keepers.html">For keepers</a><a href="/workshops.html">For workshops</a><a href="/buyers.html">For buyers</a><a href="/partners.html">Clubs and press</a></nav>
     <nav class="foot-links" aria-label="Site information" style="margin-top:8px"><a href="/invite.html">Request an invitation</a><a href="/privacy.html">Privacy and site information</a><button class="js-film" type="button">Play the film</button></nav>
     <p class="copy" style="margin-top:12px">Copyright &copy; 2026 Datum Atelier</p>
+    <p class="note credit">The car on the road: <a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept">Car Concept</a> by Eric Chadwick, &copy; 2024 Darmstadt Graphics Group GmbH, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Repainted, simplified and with its badges removed.</p>
   </div>
 </div></footer>
 
