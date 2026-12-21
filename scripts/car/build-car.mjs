@@ -10,6 +10,8 @@
    - simplifies, hardest where detail is lost at a distance (wipers had 24k triangles)
    - merges everything into one mesh for the body and one per wheel, a draw per material
      (about 40 in all, from 110); tyre, rim and disc turn, the brake caliper stays with the body
+   - sets the front wheels straight: the sample is posed for a showroom with them turned 30°, and the
+     drive spins every wheel about an axle square across the car, so a turned wheel wobbled as it rolled
    - meshopt-compressed geometry (normals at 12 bits, for clean reflections), WebP textures no larger than 512 */
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -89,6 +91,8 @@ console.log('simplified:', Math.round(tris()), 'triangles');
 const WHEELS = ['WheelFrontL', 'WheelFrontR', 'WheelRearL', 'WheelRearR'];
 const wheelNodes = WHEELS.map((w) => root.listNodes().find((n) => n.getName() === w));
 const wheelMats = wheelNodes.map((n) => n.getWorldMatrix());
+// each wheel, with its caliper, turned back about its upright until its axle runs square across the car
+const straight = wheelMats.map(unsteer);
 const wheelOf = (n) => { for (let p = n; p; p = p.getParentNode()) { const i = wheelNodes.indexOf(p); if (i >= 0) return i; } return -1; };
 const parts = { body: [], 0: [], 1: [], 2: [], 3: [] };
 for (const node of root.listNodes()) {
@@ -97,7 +101,8 @@ for (const node of root.listNodes()) {
   const w = wheelOf(node);
   for (const prim of mesh.listPrimitives()) {
     const g = w >= 0 && prim.getMaterial()?.getName() !== 'Brake' ? w : 'body';
-    const m = g === 'body' ? node.getWorldMatrix() : mul(invert(wheelMats[g]), node.getWorldMatrix());
+    const world = w >= 0 ? mul(straight[w], node.getWorldMatrix()) : node.getWorldMatrix();
+    const m = g === 'body' ? world : mul(invert(wheelMats[g]), node.getWorldMatrix());   // a wheel's own parts keep their place on it
     const c = copyPrim(prim);
     transformPrimitive(c, m);
     if (det3(m) < 0) flipWinding(c);
@@ -114,7 +119,7 @@ function merged(name, prims) {
 }
 const car = doc.createNode('Car');
 car.addChild(doc.createNode('Body').setMesh(merged('Body', parts.body)));
-WHEELS.forEach((w, i) => car.addChild(doc.createNode(w).setMatrix(wheelMats[i]).setMesh(merged(w, parts[i]))));
+WHEELS.forEach((w, i) => car.addChild(doc.createNode(w).setMatrix(mul(straight[i], wheelMats[i])).setMesh(merged(w, parts[i]))));
 const scene = root.listScenes()[0];
 for (const n of [...root.listNodes()]) if (![car, ...car.listChildren()].includes(n)) n.dispose();
 scene.addChild(car);
@@ -157,6 +162,15 @@ function mul(a, b) {   // column-major 4x4, as glTF stores them
     o[c * 4 + r] = s;
   }
   return o;
+}
+/* A wheel's steer, undone: the turn about the upright through the wheel's centre that brings its axle
+   (the wheel's own x, seen from above) square across the car. None for a wheel already straight. */
+function unsteer(m) {
+  let ax = m[0], az = m[2];
+  if (ax < 0) { ax = -ax; az = -az; }                // either end of the axle
+  const a = Math.atan2(az, ax), c = Math.cos(a), s = Math.sin(a);
+  const x = m[12], z = m[14];
+  return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, x - (c * x + s * z), 0, z - (c * z - s * x), 1];
 }
 function det3(m) { return m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9]) + m[8] * (m[1] * m[6] - m[2] * m[5]); }
 function invert(a) {

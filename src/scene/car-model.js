@@ -13,7 +13,8 @@ import { fill, inkLines, CRIMSON } from './ink.js';
      - any size and position: it is scaled to LENGTH metres long, centred, wheels on y = 0
      - nose towards +Z (glTF's usual "front"); otherwise pass yaw in degrees
      - wheel nodes named with "wheel" (Wheel_FL, wheel.rear.left...) so they can turn;
-       a steering wheel is ignored
+       a steering wheel is ignored. Wheels set straight ahead: each spins about an axle square across
+       the car, so a wheel saved turned would wobble (build-car.mjs straightens Car Concept's)
      - glass named with "glass" or "window"; lamps: materials named Headlight, Brakelight and
        Signallight (pbr), or nodes/materials with "light" or "lamp" (ink)
      - ink only: a node or material named with "noink" skips the ink outline */

@@ -129,10 +129,14 @@ export function buildCar({ model = null, modelYaw = 0, style = 'ink', env = null
         body.remove(coded);
         wheels.forEach((w) => car.remove(w.node));
         body.add(root);
+        // each wheel turns about its own centre, and (like the coupé's) does not lean with the body.
+        // They are measured with the body at rest: the model can arrive mid-bend, with the body leaning,
+        // and a wheel measured then would keep that tilt for good
+        const pose = [body.position.clone(), body.rotation.clone()];
+        body.position.set(0, 0, 0); body.rotation.set(0, 0, 0);
         car.updateMatrixWorld(true);
-        // each wheel turns about its own centre, and (like the coupé's) does not lean with the body
         wheels = wheelNodes.map((w) => {
-          const box = new THREE.Box3().setFromObject(w);
+          const box = new THREE.Box3().setFromObject(w, true);   // from the tyre itself, whatever way the wheel was left turned
           const pivot = new THREE.Group();
           car.worldToLocal(box.getCenter(pivot.position));
           car.add(pivot);
@@ -140,6 +144,7 @@ export function buildCar({ model = null, modelYaw = 0, style = 'ink', env = null
           pivot.attach(w);
           return { node: pivot, r: Math.max(0.2, (box.max.y - box.min.y) / 2) };
         });
+        body.position.copy(pose[0]); body.rotation.copy(pose[1]);
         car.userData.model = model;
         return true;
       })
