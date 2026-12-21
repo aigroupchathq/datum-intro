@@ -6,14 +6,13 @@ const html = document.documentElement;
 const take = document.querySelector('.take-drive');
 const fallBack = (err) => { console.error(err); html.classList.replace('drive', 'still-mode'); };
 
-/* Nobody is left on the loading screen. If the road has not drawn its first frame within 10 s
+/* Nobody is left waiting on a blank road. If it has not drawn its first frame within 10 s
    (a slow connection or a slow graphics chip), the calm page takes over; drive.js stands down
    when it sees window.datumDriveGaveUp, and on any error in its loop. */
 const drive = (opts) => {
   const watchdog = setTimeout(() => {
     if (window.datumDriveReady || window.datumDriveGaveUp) return;   // index.html keeps the same watch on the first visit
     window.datumDriveGaveUp = true;
-    document.getElementById('ignition')?.remove();
     fallBack(new Error('The drive did not start within 10 s, so the page is shown without it.'));
   }, 10000);
   addEventListener('datum:drive-ready', () => clearTimeout(watchdog), { once: true });

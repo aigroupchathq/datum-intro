@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import Lenis from 'lenis';
 import { gsap } from 'gsap';
 import { frameAt, LENGTH } from './scene/path.js';
-import { shared, lifeLine, BG, setInkResolution, VIEW } from './scene/ink.js';
+import { shared, lifeLine, BG, HAZE, ZENITH, setInkResolution, VIEW } from './scene/ink.js';
+import { buildSky } from './scene/sky.js';
 import { buildRoad, buildLand, buildTrees, buildWalls } from './scene/land.js';
 import { buildProps } from './scene/props.js';
 import { buildCar } from './scene/car.js';
@@ -16,7 +17,8 @@ const ease = (u) => u * u * (3 - 2 * u);
 // frame-rate independent easing toward a target: the same feel at 30, 60 or 120 fps
 const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
 
-/* The camera, stop by stop (approved 1 Dec 2026). Head-on in the garage; then it follows from behind,
+/* The camera, stop by stop (approved 1 Dec 2026; the start since v8: Lights on, chosen 20 Dec 2026). It opens
+   low behind the car, looking down the night road; then it follows from behind,
    so the crimson line the car paints runs down the screen towards the words; each stop has its own shot.
    yaw: degrees round from straight behind the car (180 is in front). face: stand beyond the car and
    look over it at the stop's scenery. pitch: degrees above the ground. dist: metres. at: what it looks
@@ -27,7 +29,8 @@ const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
 const SHOTS = {
   phone: {
     travel: { yaw: 0, pitch: 46, dist: 30, fov: 48, at: 0, ahead: 9, lift: 0.5, k: 0.346, free: 0.917, face: 0 },
-    garage: { yaw: 180, pitch: 21, dist: 17, fov: 40, at: 0, ahead: 0, lift: 2.1, k: 0.47, free: 0.592, face: 0 },   // the sign sits clear of Skip the drive
+    // the start: 3.1 m up and 15 m behind the car, looking 60 m down the road (the Lights on opening)
+    garage: { yaw: 0, pitch: 4.35, dist: 75.2, fov: 40, at: 0, ahead: 60, lift: -2.6, cy: 0.5, face: 0 },
     record: { yaw: 4, pitch: 52, dist: 34, fov: 44, at: 0.44, ahead: 0, lift: 0, k: 0.347, free: 0.539, face: 0 },
     junction: { yaw: 0, pitch: 72, dist: 38, fov: 46, at: 0.6, ahead: 0, lift: 0, k: 0.341, free: 0.608, face: 0 },
     roadworks: { yaw: 0, pitch: 62, dist: 41, fov: 46, at: 0, ahead: 10, lift: 0, k: 0.311, free: 0.602, face: 0 },
@@ -38,7 +41,8 @@ const SHOTS = {
   },
   desk: {
     travel: { yaw: 0, pitch: 38, dist: 30, fov: 36, at: 0, ahead: 10, lift: 0.5, kx: 0.5, ky: 0.5, face: 0 },
-    garage: { yaw: 180, pitch: 13, dist: 15.5, fov: 32, at: 0, ahead: 0, lift: 1.9, kx: 0.5, ky: 0.44, face: 0 },
+    // the start: 2.9 m up and 17 m behind the car, looking 60 m down the road (the Lights on opening)
+    garage: { yaw: 0, pitch: 3.94, dist: 77.2, fov: 22, at: 0, ahead: 60, lift: -2.4, cy: 0.5, face: 0 },
     record: { yaw: -30, pitch: 46, dist: 30, fov: 34, at: 0.5, ahead: 0, lift: 0, kx: 0.45, ky: 0.36, face: 0 },
     junction: { yaw: 0, pitch: 66, dist: 40, fov: 36, at: 0.6, ahead: 0, lift: 0, kx: 0.45, ky: 0.48, face: 0 },
     roadworks: { yaw: 0, pitch: 52, dist: 40, fov: 36, at: 0, ahead: 8, lift: 0, kx: 0.5, ky: 0.4, face: 0 },
@@ -51,14 +55,29 @@ const SHOTS = {
 // the run to the finish after "Skip the drive": higher, so more of the road shows
 const OVERVIEW = { pitch: 62, dist: 62, fov: 44 };
 const SHOT_KEYS = ['pitch', 'dist', 'fov', 'at', 'ahead', 'lift', 'k', 'free', 'kx', 'ky'];
+// the start's own night: a long view down the road (fog from 60 to 260 m), as in the opening
+const START_FOG = [60, 260];
 const D2R = Math.PI / 180;
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const ramp = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+const easeOut = (u) => 1 - Math.pow(1 - u, 3);
+/* The opening, Lights on (chosen 20 Dec 2026), as levels from 0 to 1 on its own clock (seconds from the words):
+   the tail lights flicker on, then the headlights with two clicks, then the night comes up round the car.
+   Its clock waits at OPEN_FROM (just before the tail lights) until the car is in and drawn. */
+const OPEN_FROM = 0.6, OPEN_END = 3.0;
+function openLevels(t) {
+  const tail = t < 0.62 ? 0 : t < 0.66 ? 0.5 : t < 0.7 ? 0.15 : ramp(t, 0.7, 0.86);
+  const beam = t < 1.12 ? 0 : t < 1.17 ? 0.75 : t < 1.24 ? 0.12 : 0.12 + 0.88 * easeOut(ramp(t, 1.24, 1.5));
+  return { tail, beam, world: easeOut(ramp(t, 1.3, 3.0)) };
+}
+// the far haze: the drive's own near-black, and the start's night blue (in the shaders' sRGB terms)
+const HAZE_DRIVE = new THREE.Vector3(0.018, 0.022, 0.032), HAZE_START = shared.uHaze.value.clone();
 
 /* startAt: a stop index to open the road at (coming from the whole-page view). */
 export async function start({ startAt = null } = {}) {
   const mobile = matchMedia('(max-width: 1023px)').matches;   // phones and small tablets: words at the foot of the screen
   const canvas = document.getElementById('world');
-  const ignition = document.getElementById('ignition');
+  const root = document.documentElement;
   let dead = false;   // set by standDown(): the road gave way to the calm page, and touches nothing more
 
   // Signs are hand-lettered on canvases, so wait for the site's fonts first.
@@ -72,7 +91,7 @@ export async function start({ startAt = null } = {}) {
   /* ---------- stops, read from the HTML ---------- */
   const stops = [...document.querySelectorAll('.stop')].map((el, i) => ({
     i, el, id: el.id.replace('stop-', ''), t: parseFloat(el.dataset.t),
-    screen: el.dataset.side === 'right' ? 1 : -1, cam: el.dataset.cam || null,
+    screen: el.dataset.side === 'right' ? 1 : -1, cam: el.dataset.cam || null, centre: el.dataset.side === 'centre',
     card: el.querySelector('.card'), on: false, vis: 0,
   }));
   const routeLinks = [...document.querySelectorAll('.route a')];
@@ -85,15 +104,19 @@ export async function start({ startAt = null } = {}) {
   // multisampled edges everywhere; the ink lines are one pixel wide and look ragged without it.
   // (On phones' tile-based GPUs multisampling is nearly free.) The governor in the loop lowers the
   // resolution only when the GPU genuinely cannot keep up, and raises it again when it can.
-  const maxPR = Math.min(devicePixelRatio, 2);
-  const minPR = Math.min(maxPR, mobile ? 1 : 1.25);
-  let pr = Math.min(maxPR, mobile ? 1.5 : 2);
+  // v8: edges are multisampled (post.js), so 1.5x looks as clean as 2x did, for 44% fewer pixels;
+  // a desktop that keeps up comfortably is raised to 2x by the governor, never above
+  const maxPR = Math.min(devicePixelRatio, mobile ? 1.5 : 2);
+  const minPR = Math.min(maxPR, 1);
+  let pr = Math.min(maxPR, 1.5);
   // ?pr=1.5 pins the resolution (testing and comparisons); the governor then stays out of it
   const pinPR = parseFloat(new URLSearchParams(location.search).get('pr'));
   if (pinPR > 0) pr = Math.min(3, pinPR);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  // no multisampling or depth on the page's own canvas: every frame is drawn into post.js's buffers
+  // (multisampled there) and reaches the canvas as one flat picture, so both would be wasted work
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, depth: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(pr);
-  renderer.setClearColor(BG);
+  renderer.setClearColor(ZENITH);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   // cast shadows from the sun, drawn as ink hatching by the land and road shaders
@@ -102,10 +125,11 @@ export async function start({ startAt = null } = {}) {
   const LITE = matchMedia('(max-width: 1023px)').matches;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
-  renderer.shadowMap.autoUpdate = !LITE;
+  renderer.shadowMap.autoUpdate = false;   // v8: drawn once per 12 m of road, not every frame (the moon doesn't move)
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(BG, 50, 120);
-  scene.add(new THREE.HemisphereLight('#9fb0c8', '#040506', 0.9));
+  scene.fog = new THREE.Fog(HAZE, 50, 120);
+  const hemi = new THREE.HemisphereLight('#9fb0c8', '#040506', 0.9);
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight('#b8c8ff', 0.8);   // moonlight
   sun.position.set(-30, 50, -20);
   const sunDir = sun.position.clone().normalize();
@@ -114,6 +138,10 @@ export async function start({ startAt = null } = {}) {
   Object.assign(sun.shadow.camera, { left: -46, right: 46, top: 46, bottom: -46, near: 1, far: 220 });
   sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.04; sun.shadow.radius = 2.5;
   scene.add(sun, sun.target);
+  // the start's moon (Lights on): low and ahead, past the car's far side, so the bodywork has a rim of light
+  // against the dark road; it gives way to the drive's own moon, high behind, as the car leaves
+  const rim = new THREE.DirectionalLight('#b8c8ff', 0);
+  scene.add(rim, rim.target);
 
   const cam = new THREE.PerspectiveCamera(48, 1, 0.3, 400);
   const post = makePost(renderer, scene, cam, { mobile });
@@ -130,6 +158,31 @@ export async function start({ startAt = null } = {}) {
   const avoid = stops.map((s) => { const f = frameAt(s.t); return { x: f.pos.x, z: f.pos.z, r: 18 }; });
   buildTrees(scene, { mobile, avoid });
   buildWalls(scene, { mobile, avoid: stops.map((s) => { const f = frameAt(s.t); const a = props.anchors[s.id] || f.pos; return { x: (f.pos.x + a.x) / 2, z: (f.pos.z + a.z) / 2, r: 15 }; }) });
+  const sky = buildSky(scene);                      // the night above the hills (seen at the start and the gate)
+  {
+    const f0 = frameAt(stops[0].t, {});
+    rim.target.position.copy(f0.pos);
+    rim.position.copy(f0.pos).addScaledVector(f0.flat, 60).addScaledVector(f0.right, -28).add(new THREE.Vector3(0, 32, 0));
+  }
+  // The pen work (outlines, verges, sketch lines): none at the start, where the night is drawn as night, and
+  // drawn in as the car leaves it. Its materials are made see-through once, here, so fading them never
+  // needs a new shader mid-drive. (The car's own exhaust puffs are added later and keep their own.)
+  // The stops' painted and hanging signs light themselves, so they go with it: at the start they would
+  // float in the dark sky far down the road.
+  const inkMats = [];
+  scene.traverse((o) => {
+    const signs = o.isMesh && o.material.isMeshBasicMaterial && o.material.map;
+    if (!(o.isLine || o.isLineSegments || o.isLine2 || o.isLineSegments2 || signs)) return;
+    for (const m of [].concat(o.material)) if (!inkMats.includes(m)) { inkMats.push(m); m.userData.op0 = m.opacity; m.transparent = true; }
+  });
+  let inkK = 1;
+  function setInk(k) {
+    k = Math.round(k * 200) / 200;
+    if (k === inkK) return;
+    inkK = k;
+    shared.uInk.value = k;
+    for (const m of inkMats) { m.opacity = m.userData.op0 * k; m.visible = k > 0; }
+  }
   // where the camera looks while parked at a stop: between the car and that stop's scenery
   stops.forEach((s) => {
     const at = frameAt(s.t, {}).pos.clone();
@@ -141,10 +194,42 @@ export async function start({ startAt = null } = {}) {
   const q = new URLSearchParams(location.search);
   const tryCar = q.get('car');
   const preview = tryCar && /^\/[\w\-/.]+\.glb$/.test(tryCar) && !tryCar.includes('..');
-  const model = preview ? tryCar : canvas.dataset.car || null;
-  const car = buildCar({ model, modelYaw: parseFloat(preview ? q.get('yaw') : canvas.dataset.carYaw) || 0 });
+  // data-car-style="pbr": the model's own lit materials (the drive's car since v8); "ink": drawn like the world
+  // phones and small tablets take the lighter build of the same car (index.html preloads the same one)
+  const model = preview ? tryCar : (mobile && canvas.dataset.carLite) || canvas.dataset.car || null;
+  const style = preview ? (q.get('style') === 'ink' ? 'ink' : 'pbr') : canvas.dataset.carStyle || 'ink';
+  const car = buildCar({
+    model, style, modelYaw: parseFloat(preview ? q.get('yaw') : canvas.dataset.carYaw) || 0,
+    env: scene.environment, envK: parseFloat(canvas.dataset.carEnv) || 1,
+  });
   lendEnvironment(car.group, scene.environment);
   scene.add(car.group);
+  // the tail lights' glow on the road behind the car (strongest in the dark of the opening)
+  const tailGlow = (() => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+    const g = c.getContext('2d');
+    const grd = g.createRadialGradient(128, 0, 4, 128, 0, 128);
+    grd.addColorStop(0, 'rgba(255,40,60,.55)'); grd.addColorStop(0.5, 'rgba(255,30,50,.16)'); grd.addColorStop(1, 'rgba(255,30,50,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, 256, 128);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.6), new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+    m.rotation.x = -Math.PI / 2; m.position.set(0, 0.05, -3.5); m.renderOrder = 3;
+    car.group.add(m);
+    return m;
+  })();
+  // the car's reflections come up with the night: before the lights, the car is only its lamps
+  const carMats = [];
+  let carEnvK = 1;
+  car.ready.then(() => car.group.traverse((o) => {
+    for (const m of [].concat(o.material || [])) if (m.envMap && !carMats.includes(m)) { m.userData.env0 = m.envMapIntensity; carMats.push(m); }
+    carEnvK = -1;
+  }));
+  function setCarEnv(k) {
+    k = Math.round(k * 200) / 200;
+    if (k === carEnvK) return;
+    carEnvK = k;
+    for (const m of carMats) m.envMapIntensity = m.userData.env0 * (0.03 + 0.97 * k);
+  }
   // shadows: solid things cast them; the land, road and aprons receive them
   scene.traverse((o) => {
     if (!o.isMesh) return;
@@ -152,7 +237,7 @@ export async function start({ startAt = null } = {}) {
     if (o.material.isShaderMaterial && o.material.lights) o.receiveShadow = true;
   });
   // upright signs turn to face the camera; the keeper-change mark fills in at the gate
-  if (LITE) car.group.traverse((o) => { o.castShadow = false; });   // phones: the shadow map holds still scenery only
+  car.group.traverse((o) => { o.castShadow = false; });   // the shadow map holds still scenery only; the car has its own soft contact shadow
   // upright signs turn to face the camera; their parents never move, so their rotation is worked out once
   const upright = [];
   scene.updateMatrixWorld(true);
@@ -171,7 +256,9 @@ export async function start({ startAt = null } = {}) {
   const appImg = document.querySelector('#stop-record .rd-app img');
 
   /* ---------- smooth scroll ---------- */
-  const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, touchMultiplier: 1.4 });
+  // v8: native scrolling. The page moves exactly with the wheel, trackpad or finger (smoothing it added a
+  // delay people read as lag); the car eases after it on its own. Lenis stays for the timed runs (route, skip).
+  const lenis = new Lenis({ smoothWheel: false, syncTouch: false });
 
   /* ---------- scroll -> distance along the road ----------
      Each stop has a "dwell": a stretch of scroll where the car waits at that stop while
@@ -189,6 +276,7 @@ export async function start({ startAt = null } = {}) {
     const svh = svhProbe.offsetHeight || innerHeight;
     const minTop = Math.round(svh * 0.3);                    // at least this much of the scene stays in view
     stops.forEach((s, i) => {
+      if (s.centre) { fitOpening(s); return; }
       const h = s.card.offsetHeight;
       const stick = Math.max(minTop, svh - h);               // the words rest on the bottom edge
       const extra = Math.max(0, Math.round(h - (svh - stick)));
@@ -205,10 +293,20 @@ export async function start({ startAt = null } = {}) {
       s.el.style.minHeight = extra ? `calc(${i === stops.length - 1 ? 110 : 150}vh + ${extra}px)` : '';   // road.css: a stop's height on phones
     });
   }
+  // the opening (Lights on): the title at the top and the way on at the foot, laid out by road.css; the car
+  // keeps to the room between them, measured here as it sits on the first screen
+  function fitOpening(s) {
+    // the start is the top of the page, so where they sit in the page is where they sit on the first screen
+    const title = s.card.querySelector('.rd-hero'), foot = s.card.querySelector('.rd-line');
+    s.roomTop = title ? title.getBoundingClientRect().bottom + scrollY : 0;
+    s.roomBottom = foot ? foot.getBoundingClientRect().top + scrollY : innerHeight;
+    s.colL = null; s.wt = null; s.extra = 0;
+  }
   // desktop: each stop's words sit in their column, centred in the height below the route
   function fitDeskCards() {
     const topMin = (topBar?.offsetHeight || 64) + 70;
     stops.forEach((s) => {
+      if (s.centre) { fitOpening(s); return; }
       const h = s.card.offsetHeight;
       s.card.style.top = `${Math.round(Math.max(topMin, (innerHeight - h) / 2 + 20))}px`;
       const r = s.card.getBoundingClientRect();
@@ -353,9 +451,35 @@ export async function start({ startAt = null } = {}) {
   let carT = 0, lastYaw = null, lean = 0, beam = 0.25, ignited = false, first = true;
   const clock = new THREE.Clock();
 
+  /* ---------- the opening (Lights on) ----------
+     index.html shows the words at once, on black, and marks a fresh visit to the top of the road 'opening'.
+     Here the car's lights come on behind them and the night comes up; the way on and the header follow
+     (op-foot, op-head: road.css fades them in). Anything the visitor does, a scroll, a tap or a key,
+     hurries it along six times faster, so nobody waits for it. */
+  const opening = { on: root.classList.contains('opening') && startAt == null, t: 0, ff: 1, started: false, foot: false, head: false };
+  if (!opening.on) root.classList.remove('opening');
+  function endOpening() {
+    opening.on = false;
+    ignited = true;
+    root.classList.remove('opening', 'op-foot', 'op-head');   // 'words' stays: the title's rise plays to its end
+  }
+  let lastWS = 1, atStart = null, routeOp = -1;
+  const routeEl = document.querySelector('.route');
+
   // ?perf=1: a small readout (frame rate, slow frames, draw calls, resolution) for testing on devices
   const hud = new URLSearchParams(location.search).get('perf') === '1' ? makeHud(renderer) : null;
-  if (hud) window.__drive = { renderer, scene, carRect: () => carRect(), carT: () => carT, knots: () => knots.map((k) => ({ a: Math.round(k.a), b: Math.round(k.b), mid: Math.round(k.mid), t: k.t })), scroll: () => lenis.scroll };
+  if (hud) window.__drive = { renderer, scene, carRect: () => carRect(), carT: () => carT, opening: () => ({ on: opening.on, t: +opening.t.toFixed(3) }), knots: () => knots.map((k) => ({ a: Math.round(k.a), b: Math.round(k.b), mid: Math.round(k.mid), t: k.t })), scroll: () => lenis.scroll };
+  // ?perf=1: time n whole frames (scene, shadows, post) at the current view, waiting for the GPU each time
+  if (hud) window.__drive.bench = (n = 8) => {
+    const gl = renderer.getContext(), px = new Uint8Array(4);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const t0 = performance.now();
+    for (let k = 0; k < n; k++) { post.render(performance.now()); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+    const ms = (performance.now() - t0) / n;
+    renderer.info.autoReset = false; renderer.info.reset(); post.render(performance.now()); renderer.info.autoReset = true;
+    const i = renderer.info.render;
+    return { ms: +ms.toFixed(1), calls: i.calls, tris: i.triangles, lines: i.lines, px: renderer.getPixelRatio(), size: `${renderer.domElement.width}x${renderer.domElement.height}` };
+  };
 
   measure();
   addEventListener('resize', remeasure);
@@ -379,17 +503,30 @@ export async function start({ startAt = null } = {}) {
     if (Math.abs(to - y) > 1) lenis.scrollTo(to, { immediate: true, force: true });
   })));
 
-  // Upload every texture and buffer and compile every shader now, behind the ignition screen,
-  // so the first drive past each stop does not stutter.
+  // v8: the modelled car is the hero, so the first frame waits for it, up to about 6 s after the page
+  // opened (the 10 s watchdog stays the backstop). Later than that, the coded coupé drives until it comes.
+  if (model) {
+    await Promise.race([car.ready, new Promise((r) => setTimeout(r, Math.max(0, 6000 - performance.now())))]);
+    if (dead) return;
+    if (window.datumDriveGaveUp) { standDown(); return; }
+    // a late model: its shaders are compiled off the main thread before it first shows
+    if (!car.group.userData.model) car.ready.then((ok) => ok && !dead && renderer.compileAsync?.(car.group, cam, scene)).catch(() => {});
+  }
+
+  // Upload every texture and buffer and compile every shader now, while the canvas is still hidden (the words
+  // are already up), so the first drive past each stop does not stutter. Compiled in parallel where the
+  // browser can (KHR_parallel_shader_compile), so the page stays responsive meanwhile.
   {
     // sharper painted text at grazing angles: the GPU's best anisotropic filtering on every texture
     const aniso = renderer.capabilities.getMaxAnisotropy();
     scene.traverse((o) => { const m = o.material; if (m && m.map) { m.map.anisotropy = aniso; m.map.needsUpdate = true; } });
     const culled = [];
     scene.traverse((o) => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
-    renderer.compile(scene, cam);
-    post.render(performance.now());
+    try { if (renderer.compileAsync) await renderer.compileAsync(scene, cam); else renderer.compile(scene, cam); } catch (e) { renderer.compile(scene, cam); }
+    if (!dead && !window.datumDriveGaveUp) post.render(performance.now());
     culled.forEach((o) => { o.frustumCulled = true; });
+    if (dead) return;
+    if (window.datumDriveGaveUp) { standDown(); return; }
   }
 
   // Quality governor. It judges frames against the display's own pace, learned as it goes (60 Hz,
@@ -464,6 +601,9 @@ export async function start({ startAt = null } = {}) {
       carT = knots[at].t; needRender = true;
     }));
   });
+
+  // The opening's words have been on screen since the first paint (road.css), so they are not faded in again.
+  if (startAt == null && scrollY < innerHeight * 0.3) { stops[0].on = true; stops[0].card.classList.add('on'); }
 
   // Coming from the whole-page view: open the road at the section that was being read.
   if (startAt != null && knots[startAt]) {
@@ -591,7 +731,8 @@ export async function start({ startAt = null } = {}) {
       gsap.killTweensOf(kids);
       gsap.set(kids, { clearProps: 'transform,opacity' });
     });
-    ignition?.remove();
+    root.classList.remove('opening', 'op-foot', 'op-head', 'at-start', 'drive-on');
+    if (routeEl) routeEl.style.opacity = routeEl.style.visibility = '';
     try { renderer.dispose(); } catch (e) { /* nothing to free */ }
   }
   function frame(time) {
@@ -612,7 +753,26 @@ export async function start({ startAt = null } = {}) {
       return;
     }
 
+    // the opening's clock: from where the words are (index.html), held at OPEN_FROM until this first frame
+    let L = null;
+    if (opening.on) {
+      if (!opening.started) {
+        opening.started = true;
+        opening.t = Math.min(OPEN_FROM, window.__openT0 ? Math.max(0, (performance.now() - window.__openT0) / 1000) : 0);
+      } else opening.t += dt * opening.ff;
+      if (handsOn || s > 4 || mode !== 'drive') opening.ff = 6;
+      L = openLevels(opening.t);
+      if (!opening.foot && opening.t >= 2.0) { opening.foot = true; root.classList.add('op-foot'); }
+      if (!opening.head && opening.t >= 2.1) { opening.head = true; root.classList.add('op-head'); }
+    }
+
     const hb = headBottom();
+    // v8: every layout read of the frame happens here, before any style is written below, so the browser
+    // never has to stop and lay the page out again in the middle of a frame (these rects are a frame old
+    // at most, which nothing here can see)
+    const cardRects = signRect ? stops.map((st) => (st.vis >= 0.05 ? st.card.getBoundingClientRect() : null)) : null;
+    const recStop = stops.find((st) => st.id === 'record');
+    const appRect = thread && recStop && appImg && recStop.vis > 0.02 ? appImg.getBoundingClientRect() : null;
     if (hb !== headB) { setHead(hb); needRender = true; }
     // car: follow the target distance with a little momentum
     const skipping = mode === 'skip';
@@ -626,7 +786,7 @@ export async function start({ startAt = null } = {}) {
     } else if (!handsOn && Math.abs(target - carT) > 0.02) {
       carT = target;                           // the browser moved the page (restoring the place), not the visitor
     } else {
-      carT += (target - carT) * damp(3.2, dt);
+      carT += (target - carT) * damp(5.5, dt);
       if (Math.abs(target - carT) < 1e-5) carT = target;
     }
     frameAt(carT, f);
@@ -641,17 +801,20 @@ export async function start({ startAt = null } = {}) {
 
     if (!ignited && s > 4) ignited = true;
     rpm += ((revHeld ? 1 : 0) - rpm) * Math.min(1, dt * (revHeld ? 9 : 4.5));
-    const beamTo = (ignited ? 1 : 0.25) + rpm * 0.25;
-    beam += (beamTo - beam) * damp(3, dt);
+    const beamTo = L ? L.beam : (ignited ? 1 : 0.25) + rpm * 0.25;
+    if (L) beam = L.beam; else beam += (beamTo - beam) * damp(3, dt);
     if (rpm > 0.15) revAt = time;                            // exhaust puffs live on for a moment
-    car.update(dt, { distance: carT * LENGTH, lean, beam, rpm, time: time / 1000 });
+    // the lamps: the opening sets them itself; at the start the tail lights stay as bright as it left them
+    car.update(dt, L
+      ? { distance: carT * LENGTH, lean, beam, rpm, time: time / 1000, head: 0.02 + 0.98 * L.beam, tail: 0.04 + 1.1 * L.tail }
+      : { distance: carT * LENGTH, lean, beam, rpm, time: time / 1000, tailMin: 1.14 * lastWS });
 
     if (props.dial) props.dial.pivot.rotation.y = props.dial.a0 - rpm * 0.906 * props.dial.sweep - Math.PI / 2;
 
     shared.uCarPos.value.copy(f.pos);
     shared.uCarDir.value.copy(f.flat);
     shared.uBeam.value = beam;
-    lifeLine.uProgress.value = carT;
+    lifeLine.uProgress.value = carT; lifeLine.uFrom.value = stops[0].t;
 
     // cards: fade and lift in at their stop (opacity and transform only: compositor work)
     let here = 0, best = -1;
@@ -689,9 +852,11 @@ export async function start({ startAt = null } = {}) {
         const lead = 10 + Math.min(160, Math.abs(scrollY - signScroll) * 3);
         signScroll = scrollY;
         let tuck = false, under = null;
-        if (!skipping) for (const st of stops) {
-          if (st.vis < 0.05) continue;
-          const r = st.card.getBoundingClientRect();
+        if (!skipping) for (const [k, st] of stops.entries()) {
+          const r = cardRects[k];
+          if (!r || st.vis < 0.05) continue;
+          // the opening: its title runs under the sign's place on phones; on desktop the corner stays clear
+          if (st.centre) { if (mobile) { tuck = true; break; } continue; }
           if (r.left < signRect.right + 10 && r.right > signRect.left - 10 && r.top < signRect.bottom + lead && r.bottom > signRect.top - lead) { tuck = true; under = st; break; }
         }
         if (tuck !== signTucked) { signTucked = tuck; skipLink.classList.toggle('tucked', tuck); }
@@ -704,7 +869,7 @@ export async function start({ startAt = null } = {}) {
       }
       // phones: the label shows at the start, where the choice is made, then folds to the drawing
       if (mobile) {
-        const compact = carT > 0.02 || skipping;
+        const compact = carT > stops[Math.min(1, stops.length - 1)].t - 0.02 || skipping;   // folds as the first stop comes up
         if (compact !== skipLink.classList.contains('compact')) {
           skipLink.classList.toggle('compact', compact);
           setTimeout(() => { if (skipLink) signRect = skipLink.getBoundingClientRect(); }, 420);
@@ -719,7 +884,7 @@ export async function start({ startAt = null } = {}) {
       if (Math.abs((a._fill ?? -1) - fill) > 0.002) { a._fill = fill; a.style.setProperty('--fill', fill.toFixed(3)); }
     });
     if (hint) hint.classList.toggle('gone', s > 40 || skipping);
-    setOdo(Math.round(64210 * ease(clamp(carT / recordT, 0, 1))));
+    setOdo(Math.round(64210 * ease(clamp((carT - stops[0].t) / (recordT - stops[0].t), 0, 1))));
 
     // phones: when a card is fitted again (Details opened or closed) the room above its words eases
     // to the new size, so the scene settles into it instead of jumping
@@ -738,7 +903,8 @@ export async function start({ startAt = null } = {}) {
     for (const k of SHOT_KEYS) shot[k] = THREE.MathUtils.lerp(T0[k] ?? 0, S[k] ?? 0, w);
     if (lift > 0) for (const k of ['pitch', 'dist', 'fov']) shot[k] = THREE.MathUtils.lerp(shot[k], OVERVIEW[k], lift);
     frameAt(Math.min(1, carT + 12 / LENGTH), fAhead);
-    const roadYaw = carT + 12 / LENGTH > 1 ? Math.atan2(f.flat.x, f.flat.z) : Math.atan2(fAhead.pos.x - f.pos.x, fAhead.pos.z - f.pos.z);
+    let roadYaw = carT + 12 / LENGTH > 1 ? Math.atan2(f.flat.x, f.flat.z) : Math.atan2(fAhead.pos.x - f.pos.x, fAhead.pos.z - f.pos.z);
+    if (near.centre) roadYaw += wrapA(Math.atan2(f.flat.x, f.flat.z) - roadYaw) * w;   // the start looks straight down the road
     camLook.copy(f.pos).addScaledVector(f.flat, shot.ahead).lerp(near.focus, shot.at * w);
     camLook.y = THREE.MathUtils.lerp(f.pos.y, near.focus.y, shot.at * w) + shot.lift;
     const behind = roadYaw + Math.PI;
@@ -757,7 +923,18 @@ export async function start({ startAt = null } = {}) {
     // where the subject sits on screen: in the room the words leave free
     const W = lastW, H = lastH, topH = headB;
     let ox = 0, oy = 0;
-    if (!mobile && near.colL != null) {
+    if (near.centre) {
+      // the opening: the road's far point in the middle of the screen, between the title and the way on;
+      // as the car leaves, the travelling shot's own framing takes over
+      let fovT, oyT;
+      if (!mobile) { const top = topH + 70; fovT = T0.fov; oyT = H / 2 - (top + (H - top) * T0.ky); }
+      else {
+        const top = topH + 14, ratio = clamp(T0.free / Math.max(0.2, (H - top) / H), 0.85, 1.5);
+        fovT = 2 * Math.atan(Math.tan(T0.fov * D2R / 2) * ratio) / D2R; oyT = H / 2 - (top + (H - top) * T0.k);
+      }
+      cam.fov = THREE.MathUtils.lerp(fovT, S.fov, w);
+      oy = THREE.MathUtils.lerp(oyT, H / 2 - H * S.cy, w);
+    } else if (!mobile && near.colL != null) {
       const gut = near.left ? near.colL : W - near.colR;
       const fl = near.left ? near.colR + 40 : gut, fr = near.left ? W - gut : near.colL - 40;
       const top = topH + 70, tx = THREE.MathUtils.lerp(W / 2, fl + (fr - fl) * S.kx, w), ty = THREE.MathUtils.lerp(top + (H - top) * T0.ky, top + (H - top) * S.ky, w);
@@ -774,7 +951,13 @@ export async function start({ startAt = null } = {}) {
       cam.updateProjectionMatrix(); cam.updateMatrixWorld();
       const cr = carRect(), top = mobile ? topH + 20 : topH + 76;
       let gx = 0, gy = 0;
-      if (!mobile && near.colL != null) {
+      if (near.centre) {
+        // the car keeps to the room between the title and the way on, as they sit on the first screen
+        const lo = (near.roomTop ?? top) + 12, hi = (near.roomBottom ?? H) - 12;
+        if (cr.y1 > hi) gy = hi - cr.y1;
+        if (cr.y0 + gy < lo) gy = lo - cr.y0;
+        if (cr.x0 < 12) gx = 12 - cr.x0; else if (cr.x1 > W - 12) gx = W - 12 - cr.x1;
+      } else if (!mobile && near.colL != null) {
         if (near.left) { if (cr.x0 < near.colR + 32) gx = near.colR + 32 - cr.x0; }
         else if (cr.x1 > near.colL - 32) gx = near.colL - 32 - cr.x1;
         if (cr.y1 > H - 16) gy = H - 16 - cr.y1;
@@ -783,23 +966,48 @@ export async function start({ startAt = null } = {}) {
         if (cr.y1 > wordsTop) gy = wordsTop - cr.y1;
         if (cr.x0 < 12) gx = 12 - cr.x0; else if (cr.x1 > W - 12) gx = W - 12 - cr.x1;
       }
-      if (cr.y0 + gy < top) gy = top - cr.y0;
+      if (!near.centre && cr.y0 + gy < top) gy = top - cr.y0;
       if (gx || gy) { ox -= gx * w; oy -= gy * w; cam.setViewOffset(W, H, ox, oy, W, H); }
     }
     cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     const camMoving = Math.abs(carT - lastCamT) > 1e-7 || lift > 0; lastCamT = carT;
     const camAway = false;
-    scene.fog.near = shared.uFogNear.value = shot.dist + 16;
-    scene.fog.far = shared.uFogFar.value = shot.dist + 70;
-    if (LITE) {
-      // phones: the shadow box moves in 12 m steps, and the map is redrawn only when it does
+    const wS = near.centre ? w : 0;     // how much of the start's own long view is on screen
+    scene.fog.near = shared.uFogNear.value = THREE.MathUtils.lerp(shot.dist + 16, START_FOG[0], wS);
+    scene.fog.far = shared.uFogFar.value = THREE.MathUtils.lerp(shot.dist + 70, START_FOG[1], wS);
+    setInk(1 - wS);
+    sky.follow(cam);
+    // the night: the opening's levels, and the start's own light (a low moon ahead, a blue haze), which give
+    // way to the drive's as the car leaves
+    {
+      const world = L ? L.world : 1;
+      shared.uWorld.value = world;
+      sky.setNight(world);
+      hemi.intensity = THREE.MathUtils.lerp(0.9, 0.55, wS) * world;
+      sun.intensity = 0.8 * (1 - wS) * world;
+      rim.intensity = 1.6 * wS * world;
+      rim.visible = rim.intensity > 0;
+      scene.fog.color.lerpColors(BG, HAZE, wS);
+      shared.uHaze.value.lerpVectors(HAZE_DRIVE, HAZE_START, wS);
+      tailGlow.material.opacity = 0.9 * (L ? L.tail : Math.max(wS, 0.4));
+      setCarEnv(L ? Math.max(world, 0.12 * L.tail, 0.3 * L.beam) : 1);
+      lastWS = wS;
+      // at the start the header is see-through over the night sky, and the route waits until the car sets off
+      const st0 = mode === 'drive' && near === stops[0] && w > 0.5 && s < 4;   // solid again as soon as the page moves
+      if (st0 !== atStart) { atStart = st0; root.classList.toggle('at-start', st0); }
+      const rop = near === stops[0] && mode === 'drive' ? Math.round((1 - w) * 100) / 100 : 1;
+      if (routeEl && rop !== routeOp) { routeOp = rop; routeEl.style.opacity = rop === 1 ? '' : String(rop); routeEl.style.visibility = rop < 0.02 ? 'hidden' : ''; }
+      if (L && opening.t >= OPEN_END) endOpening();
+    }
+    {
+      // the shadow box moves in 12 m steps, and the map is redrawn only when it does
       const sx = Math.round(camLook.x / 12) * 12, sz = Math.round(camLook.z / 12) * 12;
       if (`${sx},${sz}` !== shadowKey) {
         shadowKey = `${sx},${sz}`;
         sun.target.position.set(sx, camLook.y, sz); sun.position.copy(sun.target.position).addScaledVector(sunDir, 110);
         renderer.shadowMap.needsUpdate = true; needRender = true;
       }
-    } else { sun.target.position.copy(camLook); sun.position.copy(camLook).addScaledVector(sunDir, 110); }
+    }
     for (const o of upright) o.quaternion.copy(o.userData.pInv).multiply(cam.quaternion);
     if (props.keeperMark) props.keeperMark.scale.setScalar(Math.max(0.001, 1 - Math.pow(1 - smooth(0.975, 1, carT), 3)));
     shared.uTime.value = time / 1000;
@@ -807,13 +1015,13 @@ export async function start({ startAt = null } = {}) {
     // over the road: the side fades behind the words (desktop), and at 01 · Add the crimson line running out of the road into the app's own line
     if (!mobile) {
       let l = 0, r = 0;
-      for (const st of stops) { if (st.left) l = Math.max(l, st.vis); else r = Math.max(r, st.vis); }
+      for (const st of stops) { if (st.centre) continue; if (st.left) l = Math.max(l, st.vis); else r = Math.max(r, st.vis); }
       if (sideL) sideL.style.opacity = (skipping ? 0 : l).toFixed(3);
       if (sideR) sideR.style.opacity = (skipping ? 0 : r).toFixed(3);
     }
-    const rec = stops.find((st) => st.id === 'record');
-    if (thread && rec && appImg && rec.vis > 0.02 && !skipping) {
-      const r = appImg.getBoundingClientRect();
+    const rec = recStop;
+    if (thread && rec && appImg && rec.vis > 0.02 && !skipping && appRect) {
+      const r = appRect;
       const bx = r.left + (48 / 390) * r.width, by = r.top + 1;
       let ax = 0, ay = 0;
       if (mobile) {
@@ -839,7 +1047,7 @@ export async function start({ startAt = null } = {}) {
     // time, which also keeps phones cool (a hot phone slows itself down).
     if (car.group.userData.model !== lastModel) { lastModel = car.group.userData.model; needRender = true; }
     const scrolled = Math.abs(s - lastS) > 0.05; lastS = s;
-    const busy = first || needRender || skipping || scrolled || camMoving || camAway || easing || Math.abs(target - carT) > 1e-6 || revHeld
+    const busy = first || needRender || opening.on || skipping || scrolled || camMoving || camAway || easing || Math.abs(target - carT) > 1e-6 || revHeld
       || rpm > 0.002 || time - revAt < 1400 || Math.abs(beamTo - beam) > 0.003 || Math.abs(lean) > 0.0005;
     const draw = busy && !(film && !film.hidden);              // the film covers the road while it plays
     if (draw) {
@@ -851,8 +1059,7 @@ export async function start({ startAt = null } = {}) {
     if (hud) hud.tick(time, draw);
     if (first) {
       first = false;
-      ignition?.classList.add('done');
-      setTimeout(() => ignition?.remove(), 900);
+      root.classList.add('drive-on');                         // road.css: the scene shows (faded in, if no opening)
       if (!window.datumDriveReady) { window.datumDriveReady = true; dispatchEvent(new Event('datum:drive-ready')); }
     }
     requestAnimationFrame(frame);

@@ -1,21 +1,26 @@
 import * as THREE from 'three';
 import { fill, inkLines, CRIMSON } from './ink.js';
 
-/* Loads a modelled car (GLB) and dresses it in the drive's ink style.
-   Only fetched when a model is configured, so the coded coupé costs nothing extra.
+/* Loads a modelled car (GLB) for the drive.
 
-   What the GLB should be (see README, "Swapping in a modelled car"):
-     - plain glTF binary, or meshopt-compressed (gltfpack -cc). Not Draco.
+   style 'pbr' (the drive's car since v8): the model's own materials, lit and lacquered, with tinted
+   glass and lamps the drive can switch. Built for scripts/car/build-car.mjs's output ("Car Concept",
+   CC BY 4.0, credited on the page), but any model that follows the rules below works.
+   style 'ink': the old look, flat fills from the model's colours with inked edges.
+
+   What the GLB should be:
+     - plain glTF binary, or meshopt-compressed (gltfpack -cc, gltf-transform meshopt). Not Draco.
      - any size and position: it is scaled to LENGTH metres long, centred, wheels on y = 0
      - nose towards +Z (glTF's usual "front"); otherwise pass yaw in degrees
      - wheel nodes named with "wheel" (Wheel_FL, wheel.rear.left...) so they can turn;
        a steering wheel is ignored
-     - glass named with "glass" or "window", lamps with "light" or "lamp" (optional)
-     - a node or material named with "noink" skips the ink outline (dense interiors etc.) */
+     - glass named with "glass" or "window"; lamps: materials named Headlight, Brakelight and
+       Signallight (pbr), or nodes/materials with "light" or "lamp" (ink)
+     - ink only: a node or material named with "noink" skips the ink outline */
 
 const LENGTH = 4.4;
 
-export async function loadCarModel(url, { yaw = 0, inkAngle = 30 } = {}) {
+export async function loadCarModel(url, { yaw = 0, inkAngle = 30, style = 'ink' } = {}) {
   const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
     import('three/examples/jsm/loaders/GLTFLoader.js'),
     import('three/examples/jsm/libs/meshopt_decoder.module.js'),
@@ -39,13 +44,18 @@ export async function loadCarModel(url, { yaw = 0, inkAngle = 30 } = {}) {
   model.position.sub(new THREE.Vector3(c.x, box.min.y, c.z));
   root.updateMatrixWorld(true);
 
-  // the ink look: flat-shaded fills from the model's own colours, inked edges
   const wheelNodes = [];
   model.traverse((o) => {
-    const name = `${o.name} ${o.material?.name || ''}`.toLowerCase();
     const own = o.name.toLowerCase();
     if (/wheel/.test(own) && !/steer/.test(own) && !wheelNodes.some((w) => isAncestor(w, o))) wheelNodes.push(o);
+  });
+
+  if (style === 'pbr') return { root, wheelNodes, lamps: dressPbr(model) };
+
+  // the ink look: flat-shaded fills from the model's own colours, inked edges
+  model.traverse((o) => {
     if (!o.isMesh) return;
+    const name = `${o.name} ${o.material?.name || ''}`.toLowerCase();
     const src = Array.isArray(o.material) ? o.material[0] : o.material;
     const base = src?.color ? src.color.clone() : CRIMSON.clone();
     if (/glass|window/.test(name)) o.material = fill('#0b0c10');
@@ -54,8 +64,34 @@ export async function loadCarModel(url, { yaw = 0, inkAngle = 30 } = {}) {
     o.castShadow = o.receiveShadow = false;
     if (!/noink/.test(name) && !hasNoInkAncestor(o)) o.add(inkLines(o.geometry, { angle: inkAngle }));
   });
+  return { root, wheelNodes, lamps: null };
+}
 
-  return { root, wheelNodes };
+/* The lit model: tinted glass that reflects the night, lamps the drive can switch, nothing that
+   casts into the (still) shadow map. Returns the lamp materials with their full strengths. */
+function dressPbr(model) {
+  const lamps = { head: [], tail: [], signal: [] };
+  const seen = new Set();
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = false;
+    o.receiveShadow = true;   // tree shadows pass over the car as it drives under them
+    const mats = [].concat(o.material);
+    for (const m of mats) {
+      if (seen.has(m)) continue;
+      seen.add(m);
+      const n = (m.name || '').toLowerCase();
+      if (/glass|window/.test(n)) {
+        m.transparent = true; m.depthWrite = false;
+        m.envMapIntensity = 1.6;         // glass is mostly reflection at night
+      }
+      if (n === 'headlight') lamps.head.push([m, m.emissiveIntensity || 1]);
+      else if (n === 'brakelight') lamps.tail.push([m, m.emissiveIntensity || 1]);
+      else if (n === 'signallight') lamps.signal.push([m, m.emissiveIntensity || 1]);
+    }
+    if (mats.some((m) => m.transparent)) o.renderOrder = 2;   // after the opaque body, before the ground glow
+  });
+  return lamps;
 }
 
 function isAncestor(a, o) { for (let p = o.parent; p; p = p.parent) if (p === a) return true; return false; }
