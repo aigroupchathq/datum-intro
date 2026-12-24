@@ -226,15 +226,15 @@ FILM_JS = f"""<script src="{v('film.js')}" defer></script>
 JSONLD = """<script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
  {"@type":"WebSite","@id":"https://datumatelier.uk/#website","url":"https://datumatelier.uk/","name":"Datum Atelier","inLanguage":"en-GB","publisher":{"@id":"https://datumatelier.uk/#org"}},
- {"@type":"Organization","@id":"https://datumatelier.uk/#org","name":"Datum Atelier","url":"https://datumatelier.uk/","description":"An independent project in development: a custodianship record for cars.","founder":{"@type":"Person","name":"Vaishnav Deshmukh"}}
+ {"@type":"Organization","@id":"https://datumatelier.uk/#org","name":"Datum Atelier","url":"https://datumatelier.uk/","description":"An independent project in development: a history record for your car.","founder":{"@type":"Person","name":"Vaishnav Deshmukh"}}
 ]}
 </script>
 """
 # Old chapter links (/#record, /#invite ...) from the previous one-page site go to the new pages.
 OLD_LINKS = """<script>(function(){var m={record:'/record.html',method:'/record.html',workshops:'/workshops.html',studies:'/keepers.html',network:'/partners.html',invite:'/invite.html',ignition:'/#instrument'};function go(){var h=location.hash.slice(1);if(m[h])location.replace(m[h]);}go();window.addEventListener('hashchange',go);})();</script>
 """
-home = head("Datum Atelier, a custodianship record for cars",
-            "Datum Atelier, now in development, keeps a car's work, evidence and people together through every change of keeper.",
+home = head("Datum Atelier, a history record for your car",
+            "Keep your car's services, mileage and drives in one record on your phone, and pass it on with the car. Your notes and receipts stay with you. UK, in development.",
             "/", extra=OLD_LINKS + JSONLD)
 home += header("home")
 home += sec(f"""<div class="hero-grid">
@@ -252,7 +252,7 @@ home += sec("""<span class="label">Who it is for</span>
 <div class="cols c4">
   <a class="door" href="/keepers.html"><span class="who">Keepers and collectors</span><h3>Keep the story your car has earned.</h3><p>Every service, receipt and drive, with its evidence beside it and the gaps in plain sight.</p><span class="go">For keepers</span></a>
   <a class="door" href="/workshops.html"><span class="who">Workshops and technicians</span><h3>Your work, signed and kept with the car.</h3><p>Designed to log a job at the ramp from the invoice you already send. No new software.</p><span class="go">For workshops</span></a>
-  <a class="door" href="/buyers.html"><span class="who">The next keeper</span><h3>Know what you're buying, and what's missing.</h3><p>See how each entry is supported before you hand over the money.</p><span class="go">What a buyer sees</span></a>
+  <a class="door" href="/buyers.html"><span class="who">The next keeper</span><h3>Know what you're buying, and what's missing.</h3><p>Read its services, drives and mileage before you accept it.</p><span class="go">What a buyer sees</span></a>
   <a class="door" href="/partners.html"><span class="who">Clubs, industry and press</span><h3>Your certificates count as evidence.</h3><p>Registers, heritage certificates and specialists are recognised in the record, never replaced.</p><span class="go">Partners and press</span></a>
 </div>""")
 home += sec(f"""<span class="label">Where Datum stands</span>
@@ -302,10 +302,10 @@ MOMENTS = [
     ("", "Kept where the work happens", "A specialist records the service at the ramp, with the invoice and photographs beside it.",
      [("Entry", "Timing belt and water pump"), ("Mileage", '<span class="fig">64,210</span> miles'), ("Evidence", 'Invoice and four ramp photos, <span class="grade">Supported by evidence</span>')],
      "care", "A man working on a car engine in a garage. Photograph: Ahmet Debelemez, Unsplash."),
-    ("", "A dawn pass, remembered", "The route is kept as a memory. The home address never leaves the keeper's device.",
+    ("", "A dawn pass, remembered", "The route is kept as a memory. The start and finish are left off before a route is shared.",
      [("Entry", "Keeper's memory, kept apart from the mechanical facts"), ("Route", '<span class="fig">118</span> km, <span class="fig">05:42</span> start'), ("Privacy", "Start and finish trimmed before sharing")],
      "drive", "A long road with a mountain in the background. Photograph: Andrew Svk, Unsplash."),
-    ("", "Years later, it reads whole", "Work, evidence, people and memory in one dated history, ready for the next keeper.",
+    ("", "Years later, it reads whole", "Services, drives and mileage in one dated history, ready for the next keeper. Private memories stay behind.",
      [("Entries", '<span class="fig">31</span>, each with its source'), ("Gaps", "Two periods with no record found, shown plainly"), ("Handover", "The whole history travels with the car")],
      "reflect", "A red and black steering wheel. Photograph: Stephanie Valencia, Unsplash."),
 ]
@@ -333,7 +333,7 @@ record += sec(f"""<span class="label">The evidence ladder</span>
 <p class="lede sm">The record never claims more than it can support. It does not certify ownership, condition or mileage.</p>
 <div class="cols c3 ladder">
   <div><h3>Recorded</h3><p>Each entry carries a source, a date and the person who made it.</p>{tag("In development")}</div>
-  <div><h3>Supported by evidence</h3><p>Invoices, photographs and documents sit beside the claim they support.</p>{tag("In development")}</div>
+  <div><h3>Supported by evidence</h3><p>Invoices, photographs and documents sit beside the claim they support.</p>{tag("Planned")}</div>
   <div><h3>Independently corroborated</h3><p>A second qualified party confirms the work, so one voice is never the only witness.</p>{tag("Planned")}</div>
 </div>""")
 record += sec(f"""<span class="label">What isn't there</span>
@@ -364,9 +364,9 @@ keepers += sec(f"""<span class="label">For keepers and collectors</span>
 keepers += sec(f"""<span class="label">What worries keepers, answered</span>
 <h2>The usual ways a car's history gets lost.</h2>
 <div class="rows">
-  {row("Paperwork goes missing", "Photograph a receipt once and it stays with the car's record, next to the work it proves.", "In development")}
+  {row("Paperwork goes missing", "Keep a receipt next to the work it proves. It's for you only, and never goes to the next keeper.", "In development")}
   {row("Gaps cost money at sale", "Gaps are shown plainly, with room to explain them, so a buyer is not left guessing.", "Planned")}
-  {row("Your address gets shared", "The home address never leaves your device, and nothing is shared unless you choose to share it.", "In development")}
+  {row("Your address gets shared", "800 m is left off each end of a route you share. It can't hide everything. Nothing is shared unless you choose to share it.", "In development")}
   {row("The app shuts down", "Export everything as a PDF and an open data file, and keep a copy that opens without us.", "Planned")}
   {row("Being sold to", "No adverts, no insurance upsell, and your data is not sold.", "Live")}
 </div>""")
@@ -410,17 +410,17 @@ workshops += footer() + end()
 
 # ---------------------------------------------------------------- buyers
 buyers = head("For buyers, Datum Atelier",
-              "Know what you're buying, and what's missing: a Datum record shows how each entry is supported and where the history has gaps.",
+              "Know what you're buying, and what's missing: read a car's services, drives and mileage before you accept its record.",
               "/buyers.html")
 buyers += header("buyers")
 buyers += sec(f"""<span class="label">For the next keeper</span>
 <h1>Know what you're buying, and what's missing.</h1>
-<p class="lede">When a car comes with a Datum record, you see how each entry is supported before you hand over the money.</p>
+<p class="lede">When a car comes with a Datum Atelier record, you can read its services, drives and mileage before you accept it.</p>
 {cta("/record.html", "See a specimen record")}""")
 buyers += sec(f"""<span class="label">What a buyer sees</span>
 <h2>The whole history, graded honestly.</h2>
 <div class="rows">
-  {row("Every entry graded", "Recorded, supported by evidence, or independently corroborated. You see which.", "In development")}
+  {row("Every entry graded", "Recorded, supported by evidence, or independently corroborated. You see which.", "Planned")}
   {row("Gaps in plain sight", "Missing periods show as \"no record found\", with any explanation the keeper has given.", "Planned")}
   {row("Nothing quietly removed", "The seller cannot hide entries before a sale. A removal leaves a visible mark.", "Planned")}
 </div>""")
