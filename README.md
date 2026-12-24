@@ -25,7 +25,7 @@ to force the drive even if your OS has "reduce motion" on.
 |---|---|---|
 | Start | Keep your car's history | The car waits under the lit Datum Atelier sign, lights on |
 | 01 Add | Log it once, find it by the mile | The ramp of Entry 14 and the odometer at 64,210; the crimson line runs into the app's own |
-| 02 Choose | What passes on, what stays with you | A junction: "With the car" carries on, "With you" turns off |
+| 02 What goes | What passes on, what stays with you | A junction: "With the car" carries on, "With you" turns off |
 | 03 Yours | What stays yours | A lay-by signed The limits, Download, Your notes and Safe exit |
 | 04 Who's behind it | Who runs it, and what it will not do | The atelier, lit |
 | 05 Hand it on | The handover | The road ends at the gate: The next keeper |
