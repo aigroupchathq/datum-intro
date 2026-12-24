@@ -92,7 +92,7 @@ def footer(film=False):
   <div>
     <a class="brand" href="/">DATUM <small>ATELIER</small></a>
     <p style="margin-top:10px">An independent project in development. Free while in development; pricing will be published before anyone pays.</p>
-    <p class="note">Datum is not a vehicle ownership registry, a government database or an inspection authority. Examples on this site are illustrative.</p>
+    <p class="note"><span data-nosnippet>Datum is not a vehicle ownership registry, a government database or an inspection authority. Examples on this site are illustrative.</span></p>
   </div>
   <div>
     <nav class="foot-links" aria-label="Site information"><a href="/invite.html">Request an invitation</a><a href="/privacy.html">Privacy and site information</a>{film_link}</nav>
@@ -210,7 +210,7 @@ def specimen(parts=("paper", "entry"), cap=""):
     inner = (SP_PAPER if "paper" in parts else "") + (SP_ENTRY if "entry" in parts else "")
     kind = "-".join(parts)
     out = f'<div class="sp sp--{kind}" role="img" aria-label="{SP_LABEL}">\n  {inner}\n</div>'
-    return out + (f'\n<p class="sp-cap">{cap}</p>' if cap else "")
+    return out + (f'\n<p class="sp-cap"><span data-nosnippet>{cap}</span></p>' if cap else "")
 
 
 SPLASH = """<div class="film" id="film" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="A twelve second film. A car's service history fades on paper as its keepers change, then holds on one Datum record. Illustrative.">
@@ -226,16 +226,16 @@ FILM_JS = f"""<script src="{v('film.js')}" defer></script>
 JSONLD = """<script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
  {"@type":"WebSite","@id":"https://datumatelier.uk/#website","url":"https://datumatelier.uk/","name":"Datum Atelier","inLanguage":"en-GB","publisher":{"@id":"https://datumatelier.uk/#org"}},
- {"@type":"Organization","@id":"https://datumatelier.uk/#org","name":"Datum Atelier","url":"https://datumatelier.uk/","description":"An independent project in development: a history record for your car.","founder":{"@type":"Person","name":"Vaishnav Deshmukh"}}
+ {"@type":"Organization","@id":"https://datumatelier.uk/#org","name":"Datum Atelier","url":"https://datumatelier.uk/","description":"A UK app in development that keeps a car's services, mileage and drives in one record and passes it on with the car.","founder":{"@type":"Person","name":"Vaishnav Deshmukh"}}
 ]}
 </script>
 """
 # Old chapter links (/#record, /#invite ...) from the previous one-page site go to the new pages.
 OLD_LINKS = """<script>(function(){var m={record:'/record.html',method:'/record.html',workshops:'/workshops.html',studies:'/keepers.html',network:'/partners.html',invite:'/invite.html',ignition:'/#instrument'};function go(){var h=location.hash.slice(1);if(m[h])location.replace(m[h]);}go();window.addEventListener('hashchange',go);})();</script>
 """
-home = head("Datum Atelier, a history record for your car",
-            "Keep your car's services, mileage and drives in one record on your phone, and pass it on with the car. Your notes and receipts stay with you. UK, in development.",
-            "/", extra=OLD_LINKS + JSONLD)
+home = head("Datum Atelier: your car's history in one app",
+              "A UK app in development for car owners. Log services, mileage and drives on your phone, then pass the record on with the car. Notes and receipts stay with you.",
+              "/", extra=OLD_LINKS + JSONLD)
 home += header("home")
 home += sec(f"""<div class="hero-grid">
   <div>
@@ -318,14 +318,14 @@ for i, (mk, h, p, facts, img, alt) in enumerate(MOMENTS):
   <figure class="photo"><img src="/assets/hero/{img}_1280.webp" alt="{alt}" width="1280" height="853" loading="{"eager" if i == 0 else "lazy"}"><figcaption>{alt.split(". ", 1)[1]}</figcaption></figure>
 </article>
 """
-record = head("The record, Datum Atelier",
-              "One car, one dated history: every entry says where it came from and what supports it, and gaps are shown plainly.",
+record = head("Sample car record | Datum Atelier",
+              "See an example of a car's record: services, mileage, drives and a change of keeper in date order. The car and people are fictional.",
               "/record.html")
 record += header("record")
 record += sec(f"""<span class="label">The record</span>
 <h1>One car, one record.</h1>
 <p class="lede">Four moments from an imagined car's life, kept in one dated history. Every entry says where it came from and what supports it.</p>
-<p class="note">Illustrative specimen. The car, people and entries are imagined. The filled marker shows a change of keeper.</p>""",
+<p class="note"><span data-nosnippet>Illustrative specimen. The car, people and entries are imagined. The filled marker shows a change of keeper.</span></p>""",
               art=specimen(("paper", "entry"), cap='<span class="sp-hand">The ink fades. The record holds.</span>'),
               wide=f'<div class="timeline">{moments}</div>')
 record += sec(f"""<span class="label">The evidence ladder</span>
@@ -352,9 +352,9 @@ record += sec(f"""<span class="label">How it works</span>
 record += footer() + end()
 
 # ---------------------------------------------------------------- keepers
-keepers = head("For keepers and collectors, Datum Atelier",
-               "Keep the story your car has earned: every service, receipt and drive, with its evidence beside it and the gaps in plain sight.",
-               "/keepers.html")
+keepers = head("For car owners | Datum Atelier",
+              "Keep your car's services, mileage and drives in one record. Receipts and notes stay with you, and 800 m is left off each end of a route you share. In development.",
+              "/keepers.html")
 keepers += header("keepers")
 keepers += sec(f"""<span class="label">For keepers and collectors</span>
 <h1>Keep the story your car has earned.</h1>
@@ -378,9 +378,9 @@ keepers += sec(f"""<span class="label">Several cars</span>
 keepers += footer() + end()
 
 # ---------------------------------------------------------------- workshops
-workshops = head("For workshops and technicians, Datum Atelier",
-                 "Your work, signed and kept with the car. Designed for independent specialists: log a job at the ramp from the invoice you already send.",
-                 "/workshops.html")
+workshops = head("For workshops | Datum Atelier",
+              "Planned: add the work you do to a car's record, with the invoice and photographs beside it. We are looking for a few independent workshops for a free pilot.",
+              "/workshops.html")
 workshops += header("workshops")
 workshops += sec(f"""<span class="label">For workshops and technicians</span>
 <h1>Your work, signed and kept with the car.</h1>
@@ -409,8 +409,8 @@ workshops += sec(f"""<span class="label">The pilot</span>
 workshops += footer() + end()
 
 # ---------------------------------------------------------------- buyers
-buyers = head("For buyers, Datum Atelier",
-              "Know what you're buying, and what's missing: read a car's services, drives and mileage before you accept its record.",
+buyers = head("For car buyers | Datum Atelier",
+              "In development: read a car's services, drives and mileage before you accept its record. It does not replace an inspection or the car's official history.",
               "/buyers.html")
 buyers += header("buyers")
 buyers += sec(f"""<span class="label">For the next keeper</span>
@@ -431,9 +431,9 @@ buyers += sec(f"""<span class="label">What a record cannot do</span>
 buyers += footer() + end()
 
 # ---------------------------------------------------------------- partners
-partners = head("Partners and press, Datum Atelier",
-                "Clubs, registers, heritage bodies, industry and press: certificates count as evidence in the record, shared only with the keeper's permission.",
-                "/partners.html")
+partners = head("Partners and press | Datum Atelier",
+              "For car clubs, registers, insurers, auction houses, garage software makers and press: how we plan to work with you, and how to get in touch.",
+              "/partners.html")
 partners += header("partners")
 partners += sec(f"""<span class="label">Clubs, industry and press</span>
 <h1>Your certificates count as evidence.</h1>
@@ -460,8 +460,8 @@ partners += sec(f"""<span class="label">Press and investors</span>
 partners += footer() + end()
 
 # ---------------------------------------------------------------- invite
-invite = head("Request an invitation, Datum Atelier",
-              "Request an invitation to try Datum. We invite keepers and workshops in small groups, so we can talk to every one.",
+invite = head("Request an invitation | Datum Atelier",
+              "Ask to try the Datum Atelier app, free while in development. The request form is a preview and is not open yet.",
               "/invite.html")
 invite += header("invite")
 invite += sec("""<span class="label">Invitation</span>
@@ -500,9 +500,9 @@ invite += sec("""<span class="label">Invitation</span>
 invite += footer() + end(f'<script src="{v("invite.js")}" defer></script>\n')
 
 # ---------------------------------------------------------------- privacy
-privacy = head("Privacy and site information, Datum Atelier",
-               "Who runs datumatelier.uk, what the site stores and sends, and your rights.",
-               "/privacy.html")
+privacy = head("Privacy and site information | Datum Atelier",
+              "Who runs datumatelier.uk, what this website stores and sends, and your rights over your data.",
+              "/privacy.html")
 privacy += header("privacy")
 privacy += sec(f"""<span class="label">Site information</span>
 <h1>Privacy and site information</h1>
@@ -581,7 +581,7 @@ for name, html in PAGES.items():
 urls = ["/", "/record.html", "/keepers.html", "/workshops.html", "/buyers.html", "/partners.html", "/invite.html", "/privacy.html"]
 sitemap = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
 for u in urls:
-    sitemap += f"  <url>\n    <loc>{SITE}{u}</loc>\n    <lastmod>2026-11-12</lastmod>\n  </url>\n"
+    sitemap += f"  <url>\n    <loc>{SITE}{u}</loc>\n    <lastmod>2026-12-24</lastmod>\n  </url>\n"
 sitemap += "</urlset>\n"
 (ROOT / "sitemap.xml").write_text(sitemap, encoding="utf-8")
 print("built", ", ".join(PAGES))
